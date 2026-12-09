@@ -273,7 +273,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
                     <div>
                         <h2 class="text-sm md:text-base font-bold text-slate-800 flex items-center gap-2">📑 Consuntivo Lavori (Manodopera, Mezzi & Materiali)</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Imposta un prezzo base unico e poi personalizza ore, tariffe, prezzi unitari o escludi singole voci tramite spunta.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Imposta un prezzo base unico e poi personalizza nomi, attività, ore, tariffe, prezzi o aggiungi voci manuali.</p>
                     </div>
                 </div>
 
@@ -350,7 +350,7 @@
                         <div>
                             <h3 id="titoloConsuntivoOutput" class="text-base md:text-lg font-extrabold text-slate-800 uppercase"></h3>
                             <p id="periodoConsuntivoOutput" class="text-xs text-slate-500 font-medium"></p>
-                            <p class="text-[11px] text-amber-800 font-semibold mt-1">💡 Puoi spuntare/despuntare ogni voce e modificare ore, tariffe o prezzi direttamente nelle tabelle: i totali e il PDF si aggiornano subito.</p>
+                            <p class="text-[11px] text-amber-800 font-semibold mt-1">💡 Puoi spuntare/despuntare ogni voce, modificare nomi/attività/ore/tariffe/prezzi oppure aggiungere voci manuali.</p>
                         </div>
                         <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full lg:w-auto">
                             <div class="bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl text-right">
@@ -383,13 +383,15 @@
                     <div>
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                             <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">👷 1. Ore Lavorate e Assenze (Manodopera & Mezzi)</h4>
-                            <div class="flex items-center gap-2 text-[11px]">
+                            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                                <button type="button" onclick="aggiungiVoceManualeOre('dipendente')" class="px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 border border-blue-200 font-bold text-blue-800">+ Aggiungi Dipendente / Voce</button>
+                                <button type="button" onclick="aggiungiVoceManualeOre('mezzo')" class="px-2.5 py-1 rounded bg-amber-50 hover:bg-amber-100 border border-amber-200 font-bold text-amber-900">+ Aggiungi Mezzo</button>
                                 <button type="button" onclick="impostaSpuntaGruppo('ore', true)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Spunta tutte</button>
                                 <button type="button" onclick="impostaSpuntaGruppo('ore', false)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Deseleziona tutte</button>
                             </div>
                         </div>
                         <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                            <table class="w-full text-left border-collapse text-xs min-w-[650px]">
+                            <table class="w-full text-left border-collapse text-xs min-w-[780px]">
                                 <thead>
                                     <tr class="bg-slate-100 text-slate-700 uppercase border-b border-slate-200">
                                         <th class="p-2.5 border-r text-center w-11" title="Includi voce nel consuntivo e nel PDF">Incl.</th>
@@ -398,7 +400,8 @@
                                         <th class="p-2.5 border-r text-center">Presenze</th>
                                         <th class="p-2.5 border-r text-center">Ore</th>
                                         <th class="p-2.5 border-r text-center">Tariffa (€/h)</th>
-                                        <th class="p-2.5 text-right">Importo (€)</th>
+                                        <th class="p-2.5 border-r text-right">Importo (€)</th>
+                                        <th class="p-2.5 text-center w-12" title="Elimina voce manuale">Az.</th>
                                     </tr>
                                 </thead>
                                 <tbody id="consuntivoTabellaOre" class="divide-y divide-slate-100"></tbody>
@@ -409,13 +412,14 @@
                     <div>
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                             <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">📦 2. Dettaglio Analitico Materiali</h4>
-                            <div class="flex items-center gap-2 text-[11px]">
+                            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                                <button type="button" onclick="aggiungiVoceManualeMateriale()" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 font-bold text-emerald-800">+ Aggiungi Voce Materiale</button>
                                 <button type="button" onclick="impostaSpuntaGruppo('materiali', true)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Spunta tutte</button>
                                 <button type="button" onclick="impostaSpuntaGruppo('materiali', false)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Deseleziona tutte</button>
                             </div>
                         </div>
                         <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                            <table class="w-full text-left border-collapse text-xs min-w-[680px]">
+                            <table class="w-full text-left border-collapse text-xs min-w-[760px]">
                                 <thead>
                                     <tr class="bg-slate-100 text-slate-700 uppercase border-b border-slate-200">
                                         <th class="p-2.5 border-r text-center w-11" title="Includi voce nel consuntivo e nel PDF">Incl.</th>
@@ -425,7 +429,8 @@
                                         <th class="p-2.5 border-r">Materiale</th>
                                         <th class="p-2.5 border-r text-center">Q.tà</th>
                                         <th class="p-2.5 border-r text-center">Prezzo U. (€)</th>
-                                        <th class="p-2.5 text-right">Importo</th>
+                                        <th class="p-2.5 border-r text-right">Importo</th>
+                                        <th class="p-2.5 text-center w-12" title="Elimina voce manuale">Az.</th>
                                     </tr>
                                 </thead>
                                 <tbody id="consuntivoTabellaMaterialiDettaglio" class="divide-y divide-slate-100"></tbody>
@@ -1558,12 +1563,14 @@
         }
 
         // =========================================================================
-        // CONSUNTIVO LAVORI: MODIFICA MANUALE RIGHE, TARIFFE, PREZZI E SPUNTE
+        // CONSUNTIVO LAVORI: MODIFICA NOMI, ATTIVITÀ, ORE, TARIFFE, PREZZI E VOCI MANUALI
         // =========================================================================
         let consuntivoOverrides = {
             dipendenti: {},
             mezzi: {},
-            materiali: {}
+            materiali: {},
+            vociManualiOre: {},
+            vociManualiMateriali: {}
         };
         let ultimoConsuntivoCalcolato = null;
 
@@ -1578,7 +1585,9 @@
             consuntivoOverrides = {
                 dipendenti: {},
                 mezzi: {},
-                materiali: {}
+                materiali: {},
+                vociManualiOre: {},
+                vociManualiMateriali: {}
             };
             if (rigeneraSeVisibile) {
                 aggiornaConsuntivoSeVisibile();
@@ -1594,6 +1603,11 @@
                     consuntivoOverrides.dipendenti[ctx][k].tariffa = nuovaTariffa;
                 });
             }
+            if (consuntivoOverrides.vociManualiOre[ctx]) {
+                consuntivoOverrides.vociManualiOre[ctx].forEach(vm => {
+                    if (vm.tipo === 'dipendente') vm.tariffa = nuovaTariffa;
+                });
+            }
             aggiornaConsuntivoSeVisibile();
         }
 
@@ -1604,6 +1618,11 @@
             if (consuntivoOverrides.mezzi[ctx]) {
                 Object.keys(consuntivoOverrides.mezzi[ctx]).forEach(k => {
                     consuntivoOverrides.mezzi[ctx][k].tariffa = nuovaTariffa;
+                });
+            }
+            if (consuntivoOverrides.vociManualiOre[ctx]) {
+                consuntivoOverrides.vociManualiOre[ctx].forEach(vm => {
+                    if (vm.tipo === 'mezzo') vm.tariffa = nuovaTariffa;
                 });
             }
             aggiornaConsuntivoSeVisibile();
@@ -1617,6 +1636,127 @@
                 consuntivoOverrides[gruppo][ctx][key] = { ...defaultObj };
             }
             return consuntivoOverrides[gruppo][ctx][key];
+        }
+
+        function aggiungiVoceManualeOre(tipo = 'dipendente') {
+            const cantiere = document.getElementById('selectCantiereConsuntivo').value;
+            if (!cantiere) {
+                alert("Seleziona prima un cantiere!");
+                return;
+            }
+            const ctx = getChiaveContestoConsuntivo();
+            if (!consuntivoOverrides.vociManualiOre[ctx]) {
+                consuntivoOverrides.vociManualiOre[ctx] = [];
+            }
+
+            const tariffaMan = parseFloat(document.getElementById('costoOrarioManodopera').value) || 0;
+            const tariffaMez = parseFloat(document.getElementById('costoOrarioMezzi').value) || 0;
+
+            const isMezzo = tipo === 'mezzo';
+            consuntivoOverrides.vociManualiOre[ctx].push({
+                id: 'man_ore_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                tipo: isMezzo ? 'mezzo' : 'dipendente',
+                nome: isMezzo ? 'Nuovo Automezzo' : 'Nuovo Dipendente / Risorsa',
+                voce: isMezzo ? 'Utilizzo Automezzo' : cantiere,
+                giorni: 1,
+                ore: 8,
+                tariffa: isMezzo ? tariffaMez : tariffaMan,
+                inclusa: true
+            });
+
+            document.getElementById('areaRisultatiConsuntivo').classList.remove('hidden');
+            generaConsuntivoSchermo();
+        }
+
+        function eliminaVoceManualeOre(id) {
+            const ctx = getChiaveContestoConsuntivo();
+            if (!consuntivoOverrides.vociManualiOre[ctx]) return;
+            consuntivoOverrides.vociManualiOre[ctx] = consuntivoOverrides.vociManualiOre[ctx].filter(v => v.id !== id);
+            generaConsuntivoSchermo();
+        }
+
+        function aggiornaVoceManualeOre(id, campo, valore) {
+            const ctx = getChiaveContestoConsuntivo();
+            const lista = consuntivoOverrides.vociManualiOre[ctx] || [];
+            const item = lista.find(v => v.id === id);
+            if (!item) return;
+
+            if (campo === 'inclusa') {
+                item.inclusa = Boolean(valore);
+            } else if (campo === 'nome' || campo === 'voce') {
+                item[campo] = String(valore || '');
+            } else if (campo === 'giorni') {
+                const n = parseInt(valore, 10);
+                item.giorni = isNaN(n) ? 0 : Math.max(0, n);
+            } else if (campo === 'ore') {
+                const n = parseFloat(valore);
+                item.ore = isNaN(n) ? 0 : Math.max(0, n);
+            } else if (campo === 'tariffa') {
+                const n = parseFloat(valore);
+                item.tariffa = isNaN(n) ? 0 : Math.max(0, n);
+            }
+            generaConsuntivoSchermo();
+        }
+
+        function aggiungiVoceManualeMateriale() {
+            const cantiere = document.getElementById('selectCantiereConsuntivo').value;
+            if (!cantiere) {
+                alert("Seleziona prima un cantiere!");
+                return;
+            }
+            const ctx = getChiaveContestoConsuntivo();
+            if (!consuntivoOverrides.vociManualiMateriali[ctx]) {
+                consuntivoOverrides.vociManualiMateriali[ctx] = [];
+            }
+
+            const dataDefault = document.getElementById('consuntivoDataFine').value || getDataOggiISO();
+
+            consuntivoOverrides.vociManualiMateriali[ctx].push({
+                id: 'man_mat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                data: dataDefault,
+                fornitore: 'Fornitore manuale',
+                tipoDoc: 'Voce extra',
+                numeroDoc: '',
+                descrizione: 'Nuovo materiale',
+                quantita: 1,
+                prezzoUnitario: 0,
+                inclusa: true
+            });
+
+            document.getElementById('areaRisultatiConsuntivo').classList.remove('hidden');
+            generaConsuntivoSchermo();
+        }
+
+        function eliminaVoceManualeMateriale(id) {
+            const ctx = getChiaveContestoConsuntivo();
+            if (!consuntivoOverrides.vociManualiMateriali[ctx]) return;
+            consuntivoOverrides.vociManualiMateriali[ctx] = consuntivoOverrides.vociManualiMateriali[ctx].filter(v => v.id !== id);
+            generaConsuntivoSchermo();
+        }
+
+        function aggiornaVoceManualeMateriale(id, campo, valore) {
+            const ctx = getChiaveContestoConsuntivo();
+            const lista = consuntivoOverrides.vociManualiMateriali[ctx] || [];
+            const item = lista.find(v => v.id === id);
+            if (!item) return;
+
+            if (campo === 'inclusa') {
+                item.inclusa = Boolean(valore);
+            } else if (campo === 'data' || campo === 'fornitore' || campo === 'documento' || campo === 'descrizione') {
+                if (campo === 'documento') {
+                    item.tipoDoc = String(valore || '');
+                    item.numeroDoc = '';
+                } else {
+                    item[campo] = String(valore || '');
+                }
+            } else if (campo === 'quantita') {
+                const n = parseFloat(valore);
+                item.quantita = isNaN(n) ? 0 : Math.max(0, n);
+            } else if (campo === 'prezzoUnitario') {
+                const n = parseFloat(valore);
+                item.prezzoUnitario = isNaN(n) ? 0 : Math.max(0, n);
+            }
+            generaConsuntivoSchermo();
         }
 
         function aggiornaVoceConsuntivo(gruppo, key, campo, valore) {
@@ -1638,14 +1778,22 @@
 
             const entry = ensureOverrideEntry(gruppo, ctx, key, {
                 inclusa: baseItem.inclusa,
+                nome: baseItem.dipendente || baseItem.nome || '',
+                voce: baseItem.voce || '',
                 ore: baseItem.ore,
                 tariffa: baseItem.tariffa,
+                data: baseItem.data || '',
+                fornitore: baseItem.fornitore || '',
+                documento: `${baseItem.tipoDoc || ''} ${baseItem.numeroDoc || ''}`.trim(),
+                descrizione: baseItem.descrizione || '',
                 quantita: baseItem.quantita,
                 prezzoUnitario: baseItem.prezzoUnitario
             });
 
             if (campo === 'inclusa') {
                 entry.inclusa = Boolean(valore);
+            } else if (campo === 'nome' || campo === 'voce' || campo === 'data' || campo === 'fornitore' || campo === 'documento' || campo === 'descrizione') {
+                entry[campo] = String(valore || '');
             } else if (campo === 'ore') {
                 const n = parseFloat(valore);
                 entry.ore = isNaN(n) ? 0 : Math.max(0, n);
@@ -1671,6 +1819,8 @@
                 ultimoConsuntivoCalcolato.righeOreDip.forEach(r => {
                     const entry = ensureOverrideEntry('dipendenti', ctx, r.key, {
                         inclusa: r.inclusa,
+                        nome: r.dipendente,
+                        voce: r.voce,
                         ore: r.ore,
                         tariffa: r.tariffa
                     });
@@ -1679,20 +1829,35 @@
                 ultimoConsuntivoCalcolato.righeMezzi.forEach(m => {
                     const entry = ensureOverrideEntry('mezzi', ctx, m.key, {
                         inclusa: m.inclusa,
+                        nome: m.nome,
                         ore: m.ore,
                         tariffa: m.tariffa
                     });
                     entry.inclusa = stato;
                 });
+                if (consuntivoOverrides.vociManualiOre[ctx]) {
+                    consuntivoOverrides.vociManualiOre[ctx].forEach(vm => {
+                        vm.inclusa = stato;
+                    });
+                }
             } else if (gruppoSezione === 'materiali') {
                 ultimoConsuntivoCalcolato.righeMaterialiDettaglio.forEach(v => {
                     const entry = ensureOverrideEntry('materiali', ctx, v.key, {
                         inclusa: v.inclusa,
+                        data: v.data,
+                        fornitore: v.fornitore,
+                        documento: `${v.tipoDoc} ${v.numeroDoc}`.trim(),
+                        descrizione: v.descrizione,
                         quantita: v.quantita,
                         prezzoUnitario: v.prezzoUnitario
                     });
                     entry.inclusa = stato;
                 });
+                if (consuntivoOverrides.vociManualiMateriali[ctx]) {
+                    consuntivoOverrides.vociManualiMateriali[ctx].forEach(vm => {
+                        vm.inclusa = stato;
+                    });
+                }
             }
             generaConsuntivoSchermo();
         }
@@ -1760,6 +1925,8 @@
             const ovDip = consuntivoOverrides.dipendenti[ctx] || {};
             const ovMezzi = consuntivoOverrides.mezzi[ctx] || {};
             const ovMat = consuntivoOverrides.materiali[ctx] || {};
+            const manualiOre = consuntivoOverrides.vociManualiOre[ctx] || [];
+            const manualiMat = consuntivoOverrides.vociManualiMateriali[ctx] || [];
 
             const rapFiltrati = rapportini.filter(r => {
                 if (r.cantierePrincipale !== cantiere) return false;
@@ -1771,16 +1938,14 @@
             const mappaOreDip = {};
             rapFiltrati.forEach(rap => {
                 rap.vociDipendenti.forEach(v => {
-                    const nonLavorativa = isVoceNonLavorativa(v.voce);
                     const key = `${v.dipendente}|||${v.voce}`;
                     if (!mappaOreDip[key]) {
                         mappaOreDip[key] = {
                             key,
-                            dipendente: v.dipendente,
-                            voce: v.voce,
+                            dipendenteOriginale: v.dipendente,
+                            voceOriginale: v.voce,
                             giorni: new Set(),
-                            oreBase: 0,
-                            nonLavorativa
+                            oreBase: 0
                         };
                     }
                     mappaOreDip[key].giorni.add(rap.data);
@@ -1794,14 +1959,17 @@
 
             const righeOreDip = Object.values(mappaOreDip).map(r => {
                 const ov = ovDip[r.key];
+                const dipendente = ov && ov.nome !== undefined ? ov.nome : r.dipendenteOriginale;
+                const voce = ov && ov.voce !== undefined ? ov.voce : r.voceOriginale;
+                const nonLavorativa = isVoceNonLavorativa(voce);
                 const ore = ov && ov.ore !== undefined ? ov.ore : r.oreBase;
-                const tariffaDefault = r.nonLavorativa ? 0 : tariffaManodopera;
+                const tariffaDefault = nonLavorativa ? 0 : tariffaManodopera;
                 const tariffa = ov && ov.tariffa !== undefined ? ov.tariffa : tariffaDefault;
                 const inclusa = ov && ov.inclusa !== undefined ? ov.inclusa : true;
                 const importoRiga = ore * tariffa;
 
                 if (inclusa) {
-                    if (r.nonLavorativa) {
+                    if (nonLavorativa) {
                         totaleOreNonLavorate += ore;
                     } else {
                         totaleOreManodopera += ore;
@@ -1809,7 +1977,39 @@
                     costoTotaleManodopera += importoRiga;
                 }
 
-                return { ...r, ore, tariffa, inclusa, importoRiga };
+                return { ...r, dipendente, voce, nonLavorativa, ore, tariffa, inclusa, importoRiga, isManuale: false };
+            });
+
+            manualiOre.filter(vm => vm.tipo !== 'mezzo').forEach(vm => {
+                const nonLavorativa = isVoceNonLavorativa(vm.voce);
+                const ore = parseFloat(vm.ore) || 0;
+                const tariffa = parseFloat(vm.tariffa) || 0;
+                const inclusa = vm.inclusa !== false;
+                const importoRiga = ore * tariffa;
+
+                if (inclusa) {
+                    if (nonLavorativa) {
+                        totaleOreNonLavorate += ore;
+                    } else {
+                        totaleOreManodopera += ore;
+                    }
+                    costoTotaleManodopera += importoRiga;
+                }
+
+                righeOreDip.push({
+                    key: vm.id,
+                    manualId: vm.id,
+                    dipendente: vm.nome || '',
+                    voce: vm.voce || '',
+                    giorniNum: parseInt(vm.giorni, 10) || 0,
+                    giorni: new Set(Array.from({ length: Math.max(0, parseInt(vm.giorni, 10) || 0) }, (_, i) => `g_${i}`)),
+                    ore,
+                    tariffa,
+                    inclusa,
+                    nonLavorativa,
+                    importoRiga,
+                    isManuale: true
+                });
             });
 
             const mappaMezzi = {};
@@ -1818,7 +2018,7 @@
                     rap.mezziObj.forEach(mo => {
                         const key = `mezzo|||${mo.nome}`;
                         if (!mappaMezzi[key]) {
-                            mappaMezzi[key] = { key, nome: mo.nome, giorni: new Set(), oreBase: 0 };
+                            mappaMezzi[key] = { key, nomeOriginale: mo.nome, giorni: new Set(), oreBase: 0 };
                         }
                         mappaMezzi[key].giorni.add(rap.data);
                         mappaMezzi[key].oreBase += parseFloat(mo.ore) || 0;
@@ -1831,6 +2031,8 @@
 
             const righeMezzi = Object.values(mappaMezzi).map(m => {
                 const ov = ovMezzi[m.key];
+                const nome = ov && ov.nome !== undefined ? ov.nome : m.nomeOriginale;
+                const voce = ov && ov.voce !== undefined ? ov.voce : 'Utilizzo Automezzo';
                 const ore = ov && ov.ore !== undefined ? ov.ore : m.oreBase;
                 const tariffa = ov && ov.tariffa !== undefined ? ov.tariffa : tariffaMezzi;
                 const inclusa = ov && ov.inclusa !== undefined ? ov.inclusa : true;
@@ -1841,7 +2043,32 @@
                     costoTotaleMezzi += importoMezzo;
                 }
 
-                return { ...m, ore, tariffa, inclusa, importoMezzo };
+                return { ...m, nome, voce, ore, tariffa, inclusa, importoMezzo, isManuale: false };
+            });
+
+            manualiOre.filter(vm => vm.tipo === 'mezzo').forEach(vm => {
+                const ore = parseFloat(vm.ore) || 0;
+                const tariffa = parseFloat(vm.tariffa) || 0;
+                const inclusa = vm.inclusa !== false;
+                const importoMezzo = ore * tariffa;
+
+                if (inclusa) {
+                    totaleOreMezzi += ore;
+                    costoTotaleMezzi += importoMezzo;
+                }
+
+                righeMezzi.push({
+                    key: vm.id,
+                    manualId: vm.id,
+                    nome: vm.nome || '',
+                    voce: vm.voce || 'Utilizzo Automezzo',
+                    giorni: new Set(Array.from({ length: Math.max(0, parseInt(vm.giorni, 10) || 0) }, (_, i) => `m_${i}`)),
+                    ore,
+                    tariffa,
+                    inclusa,
+                    importoMezzo,
+                    isManuale: true
+                });
             });
 
             const matFiltrati = materialiDocs.filter(m => {
@@ -1859,6 +2086,10 @@
                 doc.voci.forEach((v, vIdx) => {
                     const key = `${doc.id || dIdx}|||${vIdx}|||${v.descrizione}`;
                     const ov = ovMat[key];
+                    const data = ov && ov.data !== undefined ? ov.data : doc.data;
+                    const fornitore = ov && ov.fornitore !== undefined ? ov.fornitore : (doc.fornitore || '-');
+                    const documentoLabel = ov && ov.documento !== undefined ? ov.documento : `${doc.tipoDoc} ${doc.numeroDoc}`;
+                    const descrizione = ov && ov.descrizione !== undefined ? ov.descrizione : v.descrizione;
                     const quantita = ov && ov.quantita !== undefined ? ov.quantita : (parseFloat(v.quantita) || 0);
                     const prezzoUnitario = ov && ov.prezzoUnitario !== undefined ? ov.prezzoUnitario : (parseFloat(v.prezzoUnitario) || 0);
                     const inclusa = ov && ov.inclusa !== undefined ? ov.inclusa : true;
@@ -1866,13 +2097,13 @@
 
                     if (inclusa) {
                         totaleSpesaMateriali += totaleRiga;
-                        const docKey = doc.id || `${doc.data}|||${doc.fornitore}|||${doc.tipoDoc}|||${doc.numeroDoc}`;
+                        const docKey = doc.id || `${data}|||${fornitore}|||${documentoLabel}`;
                         if (!totaliPerDocumentoIncluso[docKey]) {
                             totaliPerDocumentoIncluso[docKey] = {
-                                data: doc.data,
-                                fornitore: doc.fornitore || '-',
-                                tipoDoc: doc.tipoDoc,
-                                numeroDoc: doc.numeroDoc,
+                                data,
+                                fornitore: fornitore || '-',
+                                tipoDoc: documentoLabel,
+                                numeroDoc: '',
                                 totaleDocumento: 0
                             };
                         }
@@ -1882,16 +2113,52 @@
                     righeMaterialiDettaglio.push({
                         key,
                         docId: doc.id || `${dIdx}`,
-                        data: doc.data,
-                        fornitore: doc.fornitore || '-',
-                        tipoDoc: doc.tipoDoc,
-                        numeroDoc: doc.numeroDoc,
-                        descrizione: v.descrizione,
+                        data,
+                        fornitore: fornitore || '-',
+                        tipoDoc: documentoLabel,
+                        numeroDoc: '',
+                        descrizione,
                         quantita,
                         prezzoUnitario,
                         inclusa,
-                        totaleRiga
+                        totaleRiga,
+                        isManuale: false
                     });
+                });
+            });
+
+            manualiMat.forEach(vm => {
+                const quantita = parseFloat(vm.quantita) || 0;
+                const prezzoUnitario = parseFloat(vm.prezzoUnitario) || 0;
+                const inclusa = vm.inclusa !== false;
+                const totaleRiga = quantita * prezzoUnitario;
+                const docLabel = `${vm.tipoDoc || ''} ${vm.numeroDoc || ''}`.trim();
+
+                if (inclusa) {
+                    totaleSpesaMateriali += totaleRiga;
+                    const docKey = `man_doc_${vm.id}`;
+                    totaliPerDocumentoIncluso[docKey] = {
+                        data: vm.data || '',
+                        fornitore: vm.fornitore || '-',
+                        tipoDoc: docLabel || 'Voce manuale',
+                        numeroDoc: '',
+                        totaleDocumento: totaleRiga
+                    };
+                }
+
+                righeMaterialiDettaglio.push({
+                    key: vm.id,
+                    manualId: vm.id,
+                    data: vm.data || '',
+                    fornitore: vm.fornitore || '-',
+                    tipoDoc: docLabel,
+                    numeroDoc: '',
+                    descrizione: vm.descrizione || '',
+                    quantita,
+                    prezzoUnitario,
+                    inclusa,
+                    totaleRiga,
+                    isManuale: true
                 });
             });
 
@@ -1976,7 +2243,7 @@
             tbodyOre.innerHTML = '';
 
             if (dati.righeOreDip.length === 0 && dati.righeMezzi.length === 0) {
-                tbodyOre.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400 italic">Nessuna ora registrata per questo cantiere nel periodo selezionato.</td></tr>`;
+                tbodyOre.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400 italic">Nessuna ora registrata per questo cantiere nel periodo selezionato. Puoi aggiungere voci manualmente qui sopra.</td></tr>`;
             } else {
                 dati.righeOreDip.forEach(r => {
                     const kAttr = escapeAttr(r.key);
@@ -1986,27 +2253,53 @@
                         ? (r.nonLavorativa ? "bg-slate-100/80 text-slate-500" : "hover:bg-slate-50")
                         : "bg-slate-100/70 text-slate-400";
                     const badgeAssenza = r.nonLavorativa
-                        ? `<span class="ml-1.5 inline-block bg-slate-200 text-slate-700 text-[10px] font-bold px-1.5 py-0.5 rounded no-underline">A 0 €</span>`
+                        ? `<span class="ml-1 inline-block bg-slate-200 text-slate-700 text-[10px] font-bold px-1.5 py-0.5 rounded no-underline">A 0 €</span>`
                         : "";
+
+                    const onChkChange = r.isManuale
+                        ? `aggiornaVoceManualeOre('${kAttr}', 'inclusa', this.checked)`
+                        : `aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'inclusa', this.checked)`;
+                    const onNomeChange = r.isManuale
+                        ? `aggiornaVoceManualeOre('${kAttr}', 'nome', this.value)`
+                        : `aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'nome', this.value)`;
+                    const onVoceChange = r.isManuale
+                        ? `aggiornaVoceManualeOre('${kAttr}', 'voce', this.value)`
+                        : `aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'voce', this.value)`;
+                    const onOreChange = r.isManuale
+                        ? `aggiornaVoceManualeOre('${kAttr}', 'ore', this.value)`
+                        : `aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'ore', this.value)`;
+                    const onTariffaChange = r.isManuale
+                        ? `aggiornaVoceManualeOre('${kAttr}', 'tariffa', this.value)`
+                        : `aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'tariffa', this.value)`;
 
                     tbodyOre.innerHTML += `
                         <tr class="${rowClass} transition">
                             <td class="p-2 border-r text-center">
-                                <input type="checkbox" ${r.inclusa ? 'checked' : ''} onchange="aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'inclusa', this.checked)" class="w-4 h-4 text-blue-600 rounded cursor-pointer" title="Includi o escludi voce">
+                                <input type="checkbox" ${r.inclusa ? 'checked' : ''} onchange="${onChkChange}" class="w-4 h-4 text-blue-600 rounded cursor-pointer" title="Includi o escludi voce">
                             </td>
-                            <td class="p-2 border-r font-semibold ${r.inclusa ? (r.nonLavorativa ? 'text-slate-600' : 'text-slate-800') : 'text-slate-400 line-through'}">👤 ${r.dipendente}</td>
-                            <td class="p-2 border-r ${r.inclusa ? 'text-slate-600' : 'text-slate-400 line-through'}">${r.voce}${badgeAssenza}</td>
+                            <td class="p-2 border-r">
+                                <input type="text" value="${escapeAttr(r.dipendente)}" ${disabledAttr} onchange="${onNomeChange}" class="w-full min-w-[150px] border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
+                            </td>
+                            <td class="p-2 border-r">
+                                <div class="flex items-center gap-1">
+                                    <input type="text" value="${escapeAttr(r.voce)}" ${disabledAttr} onchange="${onVoceChange}" class="w-full min-w-[150px] border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-slate-700 disabled:bg-slate-100 disabled:text-slate-400">
+                                    ${badgeAssenza}
+                                </div>
+                            </td>
                             <td class="p-2 border-r text-center text-slate-600 whitespace-nowrap">${r.giorni.size} gg</td>
                             <td class="p-2 border-r text-center whitespace-nowrap">
-                                <input type="number" step="0.5" min="0" value="${r.ore}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'ore', this.value)" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-center font-bold text-blue-900 disabled:bg-slate-100 disabled:text-slate-400">
+                                <input type="number" step="0.5" min="0" value="${r.ore}" ${disabledAttr} onchange="${onOreChange}" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-center font-bold text-blue-900 disabled:bg-slate-100 disabled:text-slate-400">
                                 <span class="text-[11px] text-slate-500 ml-0.5">h</span>
                             </td>
                             <td class="p-2 border-r text-center whitespace-nowrap">
                                 <span class="text-[11px] text-slate-500 mr-0.5">€</span>
-                                <input type="number" step="0.5" min="0" value="${r.tariffa}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'tariffa', this.value)" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-right font-bold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
+                                <input type="number" step="0.5" min="0" value="${r.tariffa}" ${disabledAttr} onchange="${onTariffaChange}" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-right font-bold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
                                 <span class="text-[11px] text-slate-500">/h</span>
                             </td>
-                            <td class="p-2 text-right font-bold whitespace-nowrap ${esclusaClass} ${r.inclusa ? (r.nonLavorativa ? 'text-slate-500' : 'text-slate-900') : 'text-slate-400'}">${formatValuta(r.importoRiga)}</td>
+                            <td class="p-2 border-r text-right font-bold whitespace-nowrap ${esclusaClass} ${r.inclusa ? (r.nonLavorativa ? 'text-slate-500' : 'text-slate-900') : 'text-slate-400'}">${formatValuta(r.importoRiga)}</td>
+                            <td class="p-2 text-center">
+                                ${r.isManuale ? `<button type="button" onclick="eliminaVoceManualeOre('${kAttr}')" class="text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 border border-red-200 rounded px-2 py-0.5 text-xs font-bold" title="Elimina voce manuale">✕</button>` : `<span class="text-slate-300">—</span>`}
+                            </td>
                         </tr>
                     `;
                 });
@@ -2016,24 +2309,47 @@
                     const disabledAttr = m.inclusa ? '' : 'disabled';
                     const esclusaClass = m.inclusa ? '' : 'opacity-45 line-through';
 
+                    const onChkChange = m.isManuale
+                        ? `aggiornaVoceManualeOre('${kAttr}', 'inclusa', this.checked)`
+                        : `aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'inclusa', this.checked)`;
+                    const onNomeChange = m.isManuale
+                        ? `aggiornaVoceManualeOre('${kAttr}', 'nome', this.value)`
+                        : `aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'nome', this.value)`;
+                    const onVoceChange = m.isManuale
+                        ? `aggiornaVoceManualeOre('${kAttr}', 'voce', this.value)`
+                        : `aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'voce', this.value)`;
+                    const onOreChange = m.isManuale
+                        ? `aggiornaVoceManualeOre('${kAttr}', 'ore', this.value)`
+                        : `aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'ore', this.value)`;
+                    const onTariffaChange = m.isManuale
+                        ? `aggiornaVoceManualeOre('${kAttr}', 'tariffa', this.value)`
+                        : `aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'tariffa', this.value)`;
+
                     tbodyOre.innerHTML += `
                         <tr class="${m.inclusa ? 'bg-amber-50/40 hover:bg-amber-50' : 'bg-slate-100/70 text-slate-400'} transition">
                             <td class="p-2 border-r text-center">
-                                <input type="checkbox" ${m.inclusa ? 'checked' : ''} onchange="aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'inclusa', this.checked)" class="w-4 h-4 text-amber-600 rounded cursor-pointer" title="Includi o escludi mezzo">
+                                <input type="checkbox" ${m.inclusa ? 'checked' : ''} onchange="${onChkChange}" class="w-4 h-4 text-amber-600 rounded cursor-pointer" title="Includi o escludi mezzo">
                             </td>
-                            <td class="p-2 border-r font-semibold ${m.inclusa ? 'text-amber-900' : 'text-slate-400 line-through'}">🚚 ${m.nome}</td>
-                            <td class="p-2 border-r ${m.inclusa ? 'text-amber-800' : 'text-slate-400 line-through'}">Utilizzo Automezzo</td>
+                            <td class="p-2 border-r">
+                                <input type="text" value="${escapeAttr(m.nome)}" ${disabledAttr} onchange="${onNomeChange}" class="w-full min-w-[150px] border border-amber-300 rounded-lg px-2 py-1 text-xs bg-white font-semibold text-amber-900 disabled:bg-slate-100 disabled:text-slate-400">
+                            </td>
+                            <td class="p-2 border-r">
+                                <input type="text" value="${escapeAttr(m.voce || 'Utilizzo Automezzo')}" ${disabledAttr} onchange="${onVoceChange}" class="w-full min-w-[150px] border border-amber-300 rounded-lg px-2 py-1 text-xs bg-white text-amber-800 disabled:bg-slate-100 disabled:text-slate-400">
+                            </td>
                             <td class="p-2 border-r text-center ${m.inclusa ? 'text-amber-800' : 'text-slate-400'} whitespace-nowrap">${m.giorni.size} gg</td>
                             <td class="p-2 border-r text-center whitespace-nowrap">
-                                <input type="number" step="0.5" min="0" value="${m.ore}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'ore', this.value)" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-center font-bold text-amber-900 disabled:bg-slate-100 disabled:text-slate-400">
+                                <input type="number" step="0.5" min="0" value="${m.ore}" ${disabledAttr} onchange="${onOreChange}" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-center font-bold text-amber-900 disabled:bg-slate-100 disabled:text-slate-400">
                                 <span class="text-[11px] text-slate-500 ml-0.5">h</span>
                             </td>
                             <td class="p-2 border-r text-center whitespace-nowrap">
                                 <span class="text-[11px] text-slate-500 mr-0.5">€</span>
-                                <input type="number" step="0.5" min="0" value="${m.tariffa}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'tariffa', this.value)" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-right font-bold text-amber-950 disabled:bg-slate-100 disabled:text-slate-400">
+                                <input type="number" step="0.5" min="0" value="${m.tariffa}" ${disabledAttr} onchange="${onTariffaChange}" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-right font-bold text-amber-950 disabled:bg-slate-100 disabled:text-slate-400">
                                 <span class="text-[11px] text-slate-500">/h</span>
                             </td>
-                            <td class="p-2 text-right font-bold whitespace-nowrap ${esclusaClass} ${m.inclusa ? 'text-amber-950' : 'text-slate-400'}">${formatValuta(m.importoMezzo)}</td>
+                            <td class="p-2 border-r text-right font-bold whitespace-nowrap ${esclusaClass} ${m.inclusa ? 'text-amber-950' : 'text-slate-400'}">${formatValuta(m.importoMezzo)}</td>
+                            <td class="p-2 text-center">
+                                ${m.isManuale ? `<button type="button" onclick="eliminaVoceManualeOre('${kAttr}')" class="text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 border border-red-200 rounded px-2 py-0.5 text-xs font-bold" title="Elimina voce manuale">✕</button>` : `<span class="text-slate-300">—</span>`}
+                            </td>
                         </tr>
                     `;
                 });
@@ -2043,30 +2359,64 @@
             tbodyMatDet.innerHTML = '';
 
             if (dati.righeMaterialiDettaglio.length === 0) {
-                tbodyMatDet.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400 italic">Nessun costo materiale registrato per questo cantiere nel periodo selezionato.</td></tr>`;
+                tbodyMatDet.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-slate-400 italic">Nessun costo materiale registrato per questo cantiere nel periodo selezionato. Puoi aggiungere voci manuali qui sopra.</td></tr>`;
             } else {
                 dati.righeMaterialiDettaglio.forEach(v => {
                     const kAttr = escapeAttr(v.key);
                     const disabledAttr = v.inclusa ? '' : 'disabled';
                     const esclusaClass = v.inclusa ? '' : 'opacity-45 line-through';
+                    const docStr = `${v.tipoDoc || ''} ${v.numeroDoc || ''}`.trim();
+
+                    const onChkChange = v.isManuale
+                        ? `aggiornaVoceManualeMateriale('${kAttr}', 'inclusa', this.checked)`
+                        : `aggiornaVoceConsuntivo('materiali', '${kAttr}', 'inclusa', this.checked)`;
+                    const onDataChange = v.isManuale
+                        ? `aggiornaVoceManualeMateriale('${kAttr}', 'data', this.value)`
+                        : `aggiornaVoceConsuntivo('materiali', '${kAttr}', 'data', this.value)`;
+                    const onFornitoreChange = v.isManuale
+                        ? `aggiornaVoceManualeMateriale('${kAttr}', 'fornitore', this.value)`
+                        : `aggiornaVoceConsuntivo('materiali', '${kAttr}', 'fornitore', this.value)`;
+                    const onDocChange = v.isManuale
+                        ? `aggiornaVoceManualeMateriale('${kAttr}', 'documento', this.value)`
+                        : `aggiornaVoceConsuntivo('materiali', '${kAttr}', 'documento', this.value)`;
+                    const onDescChange = v.isManuale
+                        ? `aggiornaVoceManualeMateriale('${kAttr}', 'descrizione', this.value)`
+                        : `aggiornaVoceConsuntivo('materiali', '${kAttr}', 'descrizione', this.value)`;
+                    const onQtaChange = v.isManuale
+                        ? `aggiornaVoceManualeMateriale('${kAttr}', 'quantita', this.value)`
+                        : `aggiornaVoceConsuntivo('materiali', '${kAttr}', 'quantita', this.value)`;
+                    const onPrezzoChange = v.isManuale
+                        ? `aggiornaVoceManualeMateriale('${kAttr}', 'prezzoUnitario', this.value)`
+                        : `aggiornaVoceConsuntivo('materiali', '${kAttr}', 'prezzoUnitario', this.value)`;
 
                     tbodyMatDet.innerHTML += `
                         <tr class="${v.inclusa ? 'hover:bg-slate-50' : 'bg-slate-100/70 text-slate-400'} transition">
                             <td class="p-2 border-r text-center">
-                                <input type="checkbox" ${v.inclusa ? 'checked' : ''} onchange="aggiornaVoceConsuntivo('materiali', '${kAttr}', 'inclusa', this.checked)" class="w-4 h-4 text-emerald-600 rounded cursor-pointer" title="Includi o escludi voce materiale">
+                                <input type="checkbox" ${v.inclusa ? 'checked' : ''} onchange="${onChkChange}" class="w-4 h-4 text-emerald-600 rounded cursor-pointer" title="Includi o escludi voce materiale">
                             </td>
-                            <td class="p-2 border-r text-slate-600 whitespace-nowrap ${esclusaClass}">${v.data}</td>
-                            <td class="p-2 border-r font-semibold text-slate-800 whitespace-nowrap ${esclusaClass}">${v.fornitore || '-'}</td>
-                            <td class="p-2 border-r text-slate-600 whitespace-nowrap ${esclusaClass}">${v.tipoDoc} ${v.numeroDoc}</td>
-                            <td class="p-2 border-r text-slate-700 ${esclusaClass}">${v.descrizione}</td>
+                            <td class="p-2 border-r whitespace-nowrap">
+                                <input type="text" value="${escapeAttr(v.data)}" ${disabledAttr} onchange="${onDataChange}" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-slate-700 disabled:bg-slate-100 disabled:text-slate-400">
+                            </td>
+                            <td class="p-2 border-r">
+                                <input type="text" value="${escapeAttr(v.fornitore || '-')}" ${disabledAttr} onchange="${onFornitoreChange}" class="w-full min-w-[120px] border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
+                            </td>
+                            <td class="p-2 border-r">
+                                <input type="text" value="${escapeAttr(docStr)}" ${disabledAttr} onchange="${onDocChange}" class="w-full min-w-[110px] border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-slate-600 disabled:bg-slate-100 disabled:text-slate-400">
+                            </td>
+                            <td class="p-2 border-r">
+                                <input type="text" value="${escapeAttr(v.descrizione)}" ${disabledAttr} onchange="${onDescChange}" class="w-full min-w-[150px] border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-slate-700 disabled:bg-slate-100 disabled:text-slate-400">
+                            </td>
                             <td class="p-2 border-r text-center whitespace-nowrap">
-                                <input type="number" step="0.01" min="0" value="${v.quantita}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('materiali', '${kAttr}', 'quantita', this.value)" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-center font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
+                                <input type="number" step="0.01" min="0" value="${v.quantita}" ${disabledAttr} onchange="${onQtaChange}" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-center font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
                             </td>
                             <td class="p-2 border-r text-center whitespace-nowrap">
                                 <span class="text-[11px] text-slate-500 mr-0.5">€</span>
-                                <input type="number" step="0.01" min="0" value="${v.prezzoUnitario}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('materiali', '${kAttr}', 'prezzoUnitario', this.value)" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-right font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
+                                <input type="number" step="0.01" min="0" value="${v.prezzoUnitario}" ${disabledAttr} onchange="${onPrezzoChange}" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-right font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
                             </td>
-                            <td class="p-2 text-right font-bold whitespace-nowrap ${esclusaClass} ${v.inclusa ? 'text-slate-900' : 'text-slate-400'}">${formatValuta(v.totaleRiga)}</td>
+                            <td class="p-2 border-r text-right font-bold whitespace-nowrap ${esclusaClass} ${v.inclusa ? 'text-slate-900' : 'text-slate-400'}">${formatValuta(v.totaleRiga)}</td>
+                            <td class="p-2 text-center">
+                                ${v.isManuale ? `<button type="button" onclick="eliminaVoceManualeMateriale('${kAttr}')" class="text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 border border-red-200 rounded px-2 py-0.5 text-xs font-bold" title="Elimina voce manuale">✕</button>` : `<span class="text-slate-300">—</span>`}
+                            </td>
                         </tr>
                     `;
                 });
@@ -2078,11 +2428,12 @@
                 tbodyMatRiep.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-400 italic">Nessun documento incluso.</td></tr>`;
             } else {
                 dati.documentiMaterialiRiepilogo.forEach(doc => {
+                    const rif = `${doc.tipoDoc || ''} ${doc.numeroDoc || ''}`.trim();
                     tbodyMatRiep.innerHTML += `
                         <tr>
                             <td class="p-2 border-r text-slate-600">${doc.data}</td>
                             <td class="p-2 border-r font-semibold text-slate-800">${doc.fornitore || '-'}</td>
-                            <td class="p-2 border-r text-slate-600">${doc.tipoDoc} n. ${doc.numeroDoc}</td>
+                            <td class="p-2 border-r text-slate-600">${rif}</td>
                             <td class="p-2 text-right font-bold text-emerald-800">${formatValuta(doc.totaleDocumento)}</td>
                         </tr>
                     `;
@@ -2222,8 +2573,11 @@
                     doc.setDrawColor(226, 232, 240);
                     doc.rect(14, startY, 182, 7);
 
-                    doc.text(r.dipendente, 16, startY + 4.8);
-                    doc.text(r.voce, 72, startY + 4.8);
+                    const dipTxt = r.dipendente.length > 26 ? r.dipendente.substring(0, 24) + '..' : r.dipendente;
+                    const voceTxt = r.voce.length > 22 ? r.voce.substring(0, 20) + '..' : r.voce;
+
+                    doc.text(dipTxt, 16, startY + 4.8);
+                    doc.text(voceTxt, 72, startY + 4.8);
                     doc.text(`${r.giorni.size} gg`, 116, startY + 4.8, { align: 'center' });
                     doc.text(`${r.ore.toFixed(2)} h`, 138, startY + 4.8, { align: 'right' });
                     doc.text(`${formatValuta(r.tariffa)}/h`, 165, startY + 4.8, { align: 'right' });
@@ -2240,8 +2594,14 @@
                     doc.rect(14, startY, 182, 7, 'F');
                     doc.setDrawColor(226, 232, 240);
                     doc.rect(14, startY, 182, 7);
-                    doc.text(`Mezzo: ${m.nome}`, 16, startY + 4.8);
-                    doc.text("Automezzo", 72, startY + 4.8);
+
+                    const nomeTxt = m.nome.startsWith("Mezzo:") ? m.nome : `Mezzo: ${m.nome}`;
+                    const nomeTrunc = nomeTxt.length > 26 ? nomeTxt.substring(0, 24) + '..' : nomeTxt;
+                    const voceMezzo = (m.voce || "Automezzo");
+                    const voceTrunc = voceMezzo.length > 22 ? voceMezzo.substring(0, 20) + '..' : voceMezzo;
+
+                    doc.text(nomeTrunc, 16, startY + 4.8);
+                    doc.text(voceTrunc, 72, startY + 4.8);
                     doc.text(`${m.giorni.size} gg`, 116, startY + 4.8, { align: 'center' });
                     doc.text(`${m.ore.toFixed(2)} h`, 138, startY + 4.8, { align: 'right' });
                     doc.text(`${formatValuta(m.tariffa)}/h`, 165, startY + 4.8, { align: 'right' });
@@ -2306,7 +2666,8 @@
                     doc.rect(14, startY, 182, 7);
 
                     let descTrunc = v.descrizione.length > 32 ? v.descrizione.substring(0, 30) + '..' : v.descrizione;
-                    let rifFornitore = `${v.fornitore || '-'} (${v.tipoDoc} ${v.numeroDoc})`;
+                    const docPart = `${v.tipoDoc || ''} ${v.numeroDoc || ''}`.trim();
+                    let rifFornitore = docPart ? `${v.fornitore || '-'} (${docPart})` : `${v.fornitore || '-'}`;
                     if (rifFornitore.length > 22) rifFornitore = rifFornitore.substring(0, 20) + '..';
 
                     doc.text(v.data, 16, startY + 4.8);
@@ -2346,7 +2707,8 @@
                     doc.rect(14, startY, 182, 6.5);
                     doc.setFont("helvetica", "normal");
                     doc.setFontSize(8.5);
-                    doc.text(`${dMat.data}  -  Fornitore: ${dMat.fornitore || '-'}  -  ${dMat.tipoDoc} n. ${dMat.numeroDoc}`, 16, startY + 4.5);
+                    const rifDoc = `${dMat.tipoDoc || ''} ${dMat.numeroDoc || ''}`.trim();
+                    doc.text(`${dMat.data}  -  Fornitore: ${dMat.fornitore || '-'}${rifDoc ? `  -  ${rifDoc}` : ''}`, 16, startY + 4.5);
                     doc.setFont("helvetica", "bold");
                     doc.text(formatValuta(dMat.totaleDocumento), 193, startY + 4.5, { align: 'right' });
                     startY += 6.5;
