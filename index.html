@@ -322,7 +322,6 @@
 
                     <!-- MAGGIORAZIONI OPZIONALI: SPESE GENERALI & UTILE D'IMPRESA -->
                     <div class="sm:col-span-2 lg:col-span-6 grid grid-cols-1 md:grid-cols-2 gap-3 pt-2.5 border-t border-slate-100">
-                        <!-- Spese Generali -->
                         <div class="flex items-center justify-between gap-3 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
                             <label class="flex items-center gap-2.5 cursor-pointer select-none flex-1">
                                 <input type="checkbox" id="chkSpeseGenerali" onchange="toggleInputMaggiorazione('spese'); aggiornaConsuntivoSeVisibile();" class="w-4 h-4 text-indigo-600 rounded cursor-pointer">
@@ -337,7 +336,6 @@
                             </div>
                         </div>
 
-                        <!-- Utile d'Impresa -->
                         <div class="flex items-center justify-between gap-3 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
                             <label class="flex items-center gap-2.5 cursor-pointer select-none flex-1">
                                 <input type="checkbox" id="chkUtileImpresa" onchange="toggleInputMaggiorazione('utile'); aggiornaConsuntivoSeVisibile();" class="w-4 h-4 text-purple-600 rounded cursor-pointer">
@@ -471,7 +469,6 @@
                                     <span id="sintesiSpesaMateriali" class="font-bold text-emerald-800 whitespace-nowrap">€ 0,00</span>
                                 </div>
 
-                                <!-- Righe opzionali visibili solo se spuntate -->
                                 <div id="rigaSintesiSubtotaleDiretti" class="hidden flex justify-between items-center gap-2 pt-2 border-t border-slate-200">
                                     <span class="font-semibold text-slate-700">Totale Costi Diretti:</span>
                                     <span id="sintesiSubtotaleDiretti" class="font-bold text-slate-800 whitespace-nowrap">€ 0,00</span>
@@ -1562,17 +1559,14 @@
             }
         }
 
-        // Verifica se una voce/causale corrisponde ad assenze non fatturabili (CIG pioggia, malattia, ferie, permessi o qualsiasi causale nel DB)
         function isVoceNonLavorativa(voce) {
             if (!voce) return false;
             const voceNorm = voce.trim().toLowerCase();
 
-            // 1. Controlla se la voce è registrata nel Database Causali
             if (Array.isArray(causali) && causali.some(c => c.nome && c.nome.trim().toLowerCase() === voceNorm)) {
                 return true;
             }
 
-            // 2. Controllo parole chiave standard di assenza / non lavorate
             const paroleChiaveAssenza = [
                 'cig',
                 'pioggia',
@@ -1677,22 +1671,14 @@
                 totaleSpesaMateriali += doc.totaleDocumento;
             });
 
-            // Calcolo a cascata:
-            // 1. Subtotale costi diretti (Manodopera + Mezzi + Materiali)
             const subtotaleCostiDiretti = costoTotaleManodopera + costoTotaleMezzi + totaleSpesaMateriali;
-
-            // 2. Spese generali sul totale costi diretti (solo se spuntate)
             const importoSpeseGenerali = applicaSpeseGenerali
                 ? subtotaleCostiDiretti * (percSpeseGenerali / 100)
                 : 0;
-
             const totaleConSpeseGenerali = subtotaleCostiDiretti + importoSpeseGenerali;
-
-            // 3. Utile d'impresa applicato sul totale maggiorato delle spese generali (solo se spuntato)
             const importoUtileImpresa = applicaUtileImpresa
                 ? totaleConSpeseGenerali * (percUtileImpresa / 100)
                 : 0;
-
             const totaleGeneraleConsuntivo = totaleConSpeseGenerali + importoUtileImpresa;
 
             return {
@@ -1739,7 +1725,6 @@
             document.getElementById('kpiCostoMezzi').textContent = `${formatValuta(dati.costoTotaleMezzi)} (${dati.totaleOreMezzi.toFixed(1)}h)`;
             document.getElementById('kpiTotaleMateriali').textContent = formatValuta(dati.totaleSpesaMateriali);
 
-            // KPI Spese Generali (mostra solo se spuntato)
             const boxKpiSpese = document.getElementById('boxKpiSpeseGenerali');
             if (dati.applicaSpeseGenerali) {
                 boxKpiSpese.classList.remove('hidden');
@@ -1749,7 +1734,6 @@
                 boxKpiSpese.classList.add('hidden');
             }
 
-            // KPI Utile d'Impresa (mostra solo se spuntato)
             const boxKpiUtile = document.getElementById('boxKpiUtileImpresa');
             if (dati.applicaUtileImpresa) {
                 boxKpiUtile.classList.remove('hidden');
@@ -1852,7 +1836,6 @@
             document.getElementById('sintesiNumDoc').textContent = dati.documentiMateriali.length;
             document.getElementById('sintesiSpesaMateriali').textContent = formatValuta(dati.totaleSpesaMateriali);
 
-            // Mostra Subtotale Costi Diretti solo se almeno una delle due maggiorazioni è spuntata
             const rigaSubDiretti = document.getElementById('rigaSintesiSubtotaleDiretti');
             if (dati.applicaSpeseGenerali || dati.applicaUtileImpresa) {
                 rigaSubDiretti.classList.remove('hidden');
@@ -1861,7 +1844,6 @@
                 rigaSubDiretti.classList.add('hidden');
             }
 
-            // Mostra Spese Generali solo se spuntate
             const rigaSpese = document.getElementById('rigaSintesiSpeseGenerali');
             if (dati.applicaSpeseGenerali) {
                 rigaSpese.classList.remove('hidden');
@@ -1871,7 +1853,6 @@
                 rigaSpese.classList.add('hidden');
             }
 
-            // Mostra Utile d'Impresa solo se spuntato
             const rigaUtile = document.getElementById('rigaSintesiUtileImpresa');
             if (dati.applicaUtileImpresa) {
                 rigaUtile.classList.remove('hidden');
@@ -2115,10 +2096,9 @@
                 startY += 8;
             }
 
-            // Calcolo altezza dinamica box riepilogo finale in base alle sole voci selezionate
             const haMaggiorazioni = dati.applicaSpeseGenerali || dati.applicaUtileImpresa;
             let righeExtraBox = 0;
-            if (haMaggiorazioni) righeExtraBox += 1; // Subtotale costi diretti
+            if (haMaggiorazioni) righeExtraBox += 1;
             if (dati.applicaSpeseGenerali) righeExtraBox += 1;
             if (dati.applicaUtileImpresa) righeExtraBox += 1;
 
@@ -2155,7 +2135,6 @@
             doc.text(formatValuta(dati.totaleSpesaMateriali), 192, yRiga, { align: 'right' });
             yRiga += 5.8;
 
-            // Inserisce Subtotale Costi Diretti, Spese Generali e/o Utile d'Impresa SOLO se selezionati
             if (haMaggiorazioni) {
                 doc.setDrawColor(203, 213, 225);
                 doc.line(18, yRiga - 2, 192, yRiga - 2);
@@ -2299,6 +2278,7 @@
 
             salvaStorage();
         }
+
         function aggiungiCantiere() {
             let val = document.getElementById('nuovoCantiere').value.trim();
             let colore = document.getElementById('coloreCantiere').value;
@@ -2814,13 +2794,51 @@
             });
         }
 
-        function getOreDipendenteGiorno(dep, dataStr, voceCantiere) {
+        function isVoceCig(voce) {
+            if (!voce) return false;
+            return voce.trim().toLowerCase().includes('cig');
+        }
+
+        function estraiCantiereAssociato(rap, voceObj) {
+            if (voceObj && voceObj.cantiere) {
+                return voceObj.cantiere.trim();
+            }
+            if (rap && rap.cantierePrincipale) {
+                const cantNorm = rap.cantierePrincipale.trim().toLowerCase();
+                const isCantiereReale = cantieri.some(c => c.nome && c.nome.trim().toLowerCase() === cantNorm);
+                if (isCantiereReale) return rap.cantierePrincipale.trim();
+            }
+            return "";
+        }
+
+        function getOreDipendenteGiorno(dep, dataStr, voceCantiere, cantiereFiltroCig = "") {
             let totale = 0;
             rapportini.forEach(rap => {
                 if (rap.data === dataStr) {
                     rap.vociDipendenti.forEach(v => {
                         if (v.dipendente === dep && v.voce === voceCantiere) {
-                            totale += v.ore;
+                            if (cantiereFiltroCig) {
+                                const cantRap = estraiCantiereAssociato(rap, v) || "Senza cantiere";
+                                if (cantRap === cantiereFiltroCig) {
+                                    totale += parseFloat(v.ore) || 0;
+                                }
+                            } else {
+                                totale += parseFloat(v.ore) || 0;
+                            }
+                        }
+                    });
+                }
+            });
+            return totale;
+        }
+
+        function getTotaleOreEffettiveDipendenteGiorno(dep, dataStr) {
+            let totale = 0;
+            rapportini.forEach(rap => {
+                if (rap.data === dataStr) {
+                    rap.vociDipendenti.forEach(v => {
+                        if (v.dipendente === dep) {
+                            totale += parseFloat(v.ore) || 0;
                         }
                     });
                 }
@@ -2872,20 +2890,81 @@
 
             dipendentiScelti.forEach((dep) => {
                 let vociUsateDip = new Set();
+                let coppieCigUsate = new Set();
+
                 rapportini.forEach(rap => {
                     let [pAnno, pMese] = rap.data.split('-').map(Number);
                     if (pAnno === anno && pMese === mese) {
                         rap.vociDipendenti.forEach(v => {
-                            if (v.dipendente === dep) vociUsateDip.add(v.voce);
+                            if (v.dipendente === dep) {
+                                vociUsateDip.add(v.voce);
+                                if (isVoceCig(v.voce)) {
+                                    const cantAss = estraiCantiereAssociato(rap, v) || "Senza cantiere";
+                                    coppieCigUsate.add(`${v.voce}|||${cantAss}`);
+                                }
+                            }
                         });
                     }
                 });
 
                 let listaCantieriFin = cantieri.filter(c => vociUsateDip.has(c.nome) || vociUsateDip.size === 0);
                 let listaCausaliFin = causali.filter(c => vociUsateDip.has(c.nome) || vociUsateDip.size === 0);
-                let elencoCompleto = [...listaCantieriFin, ...listaCausaliFin];
 
-                let altezzaTabellaStimata = 14 + (elencoCompleto.length * 7) + 10;
+                // Aggiunge anche eventuali voci CIG salvate nel rapportino non presenti esattamente così in anagrafica
+                vociUsateDip.forEach(voceNome => {
+                    if (isVoceCig(voceNome) && !listaCausaliFin.some(c => c.nome === voceNome)) {
+                        listaCausaliFin.push({ nome: voceNome, colore: "#FFF2CC" });
+                    }
+                });
+
+                let elencoRighe = [];
+
+                listaCantieriFin.forEach(item => {
+                    elencoRighe.push({
+                        etichetta: item.nome,
+                        colore: item.colore || "#E2EFDA",
+                        voceReale: item.nome,
+                        cantiereCig: ""
+                    });
+                });
+
+                listaCausaliFin.forEach(item => {
+                    if (isVoceCig(item.nome)) {
+                        const cantieriPerQuestaCig = Array.from(coppieCigUsate)
+                            .filter(k => k.startsWith(`${item.nome}|||`))
+                            .map(k => k.split('|||')[1]);
+
+                        if (cantieriPerQuestaCig.length > 0) {
+                            cantieriPerQuestaCig.forEach(cantNome => {
+                                const etichettaConCantiere = cantNome && cantNome !== "Senza cantiere"
+                                    ? `${item.nome} (${cantNome})`
+                                    : item.nome;
+                                elencoRighe.push({
+                                    etichetta: etichettaConCantiere,
+                                    colore: item.colore || "#FFF2CC",
+                                    voceReale: item.nome,
+                                    cantiereCig: cantNome
+                                });
+                            });
+                        } else {
+                            elencoRighe.push({
+                                etichetta: item.nome,
+                                colore: item.colore || "#FFF2CC",
+                                voceReale: item.nome,
+                                cantiereCig: ""
+                            });
+                        }
+                    } else {
+                        elencoRighe.push({
+                            etichetta: item.nome,
+                            colore: item.colore || "#FFF2CC",
+                            voceReale: item.nome,
+                            cantiereCig: ""
+                        });
+                    }
+                });
+
+                let altezzaTabellaStimata = 14 + (elencoRighe.length * 7) + 10;
 
                 if (startY + altezzaTabellaStimata > pageHeight - 15) {
                     doc.addPage();
@@ -2898,8 +2977,9 @@
                 doc.setTextColor(192, 0, 0);
                 doc.text(`Dipendente: ${dep}`, 14, startY);
 
-                let cellW = 7.2; 
-                let startX = 52;
+                let labelW = 54;
+                let cellW = (283 - (14 + labelW) - 12) / numGiorni;
+                let startX = 14 + labelW;
                 let topY = startY + 4;
                 let cellH = 6.5;
 
@@ -2935,18 +3015,18 @@
                 let currentY = topY + 9;
                 let totaliGiornalieri = new Array(numGiorni + 1).fill(0);
 
-                elencoCompleto.forEach((item) => {
+                elencoRighe.forEach((item) => {
                     let hexColore = item.colore || "#E2EFDA";
                     let r = parseInt(hexColore.substring(1, 3), 16) || 220;
                     let g = parseInt(hexColore.substring(3, 5), 16) || 230;
                     let b = parseInt(hexColore.substring(5, 7), 16) || 242;
 
                     doc.setFillColor(r, g, b);
-                    doc.rect(14, currentY, 38, cellH, 'F');
-                    doc.setFontSize(7.5);
+                    doc.rect(14, currentY, labelW, cellH, 'F');
+                    doc.setFontSize(7.2);
                     doc.setFont("helvetica", "bold");
                     doc.setTextColor(30, 41, 59);
-                    let nomeTroncato = item.nome.length > 20 ? item.nome.substring(0, 18) + '...' : item.nome;
+                    let nomeTroncato = item.etichetta.length > 34 ? item.etichetta.substring(0, 32) + '...' : item.etichetta;
                     doc.text(nomeTroncato, 16, currentY + 4.2);
 
                     let totOreVoce = 0;
@@ -2966,14 +3046,13 @@
                         doc.rect(x, currentY, cellW, cellH);
 
                         let dataStr = `${anno}-${String(mese).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                        let oreGiornoVoce = getOreDipendenteGiorno(dep, dataStr, item.nome);
+                        let oreGiornoVoce = getOreDipendenteGiorno(dep, dataStr, item.voceReale, item.cantiereCig);
 
                         if (oreGiornoVoce > 0) {
                             doc.setFont("helvetica", "bold");
                             doc.setTextColor(30, 41, 59);
                             doc.text(String(oreGiornoVoce), x + cellW / 2, currentY + 4.2, { align: 'center' });
                             totOreVoce += oreGiornoVoce;
-                            totaliGiornalieri[d] += oreGiornoVoce;
                         }
                     }
 
@@ -2988,7 +3067,7 @@
                 });
 
                 doc.setFillColor(217, 217, 217);
-                doc.rect(14, currentY, 38, 7, 'F');
+                doc.rect(14, currentY, labelW, 7, 'F');
                 doc.setFont("helvetica", "bold");
                 doc.setFontSize(6.5);
                 doc.setTextColor(30, 41, 59);
@@ -3008,6 +3087,10 @@
                         doc.rect(x, currentY, cellW, 7, 'F');
                     }
                     doc.rect(x, currentY, cellW, 7);
+
+                    let dataStr = `${anno}-${String(mese).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                    let totGiornoReale = getTotaleOreEffettiveDipendenteGiorno(dep, dataStr);
+                    totaliGiornalieri[d] = totGiornoReale;
 
                     if (totaliGiornalieri[d] > 0) {
                         doc.setFontSize(7.5);
