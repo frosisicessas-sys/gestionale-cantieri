@@ -2,285 +2,264 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Gestione Cantieri, Presenze & Materiali</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rapportino Giornaliero - Gestione Cantieri</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
-        @media (max-width: 768px) {
-            input, select, textarea {
-                font-size: 16px !important;
-            }
-        }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
+        @media print { .no-print { display: none; } }
+        body { -webkit-tap-highlight-color: transparent; }
     </style>
 </head>
-<body class="bg-slate-100 min-h-screen pb-24 md:pb-8 md:p-6 font-sans text-slate-800">
+<body class="bg-slate-100 text-slate-800 font-sans pb-24 md:pb-12">
 
-    <!-- BANNER NOTIFICA SYNC GOOGLE DRIVE -->
-    <div id="toastCloud" class="fixed top-4 right-4 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-xs font-bold flex items-center gap-2.5 transition-all">
+    <!-- Toast notifica stato sincronizzazione Drive -->
+    <div id="toastCloud" class="hidden fixed top-4 right-4 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-xs font-bold flex items-center gap-2.5 transition-all duration-300">
         <span id="toastCloudIcon">☁️</span>
-        <span id="toastCloudText">Sincronizzazione con Google Drive...</span>
+        <span id="toastCloudText">Sincronizzazione in corso...</span>
     </div>
 
-    <div class="max-w-7xl mx-auto bg-white md:rounded-2xl shadow-xl overflow-hidden border-b md:border border-slate-200">
-        <!-- HEADER COMPATTO MOBILE-FIRST -->
-        <div class="bg-gradient-to-r from-slate-800 to-blue-900 text-white p-4 px-5 md:p-6 md:px-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto bg-white shadow-xl md:rounded-2xl overflow-hidden md:mt-6 border-b md:border border-slate-200">
+        <!-- Header -->
+        <div class="bg-slate-900 text-white px-4 py-4 md:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
                 <h1 class="text-lg md:text-2xl font-bold tracking-tight flex items-center gap-2">
-                    <span>🏗️</span> <span>Gestionale Cantieri</span>
+                    🏗️ Rapportino Giornaliero & Consuntivi
                 </h1>
-                <p class="text-slate-300 text-xs md:text-sm hidden sm:block">Controllo ore, automezzi, costi materiali e archivio automatico Google Drive</p>
+                <p class="text-slate-400 text-xs md:text-sm mt-0.5">Gestione presenze, mezzi, materiali e consuntivo lavori</p>
             </div>
-            <div class="flex items-center justify-between w-full sm:w-auto gap-2">
-                <span id="statoCloudBadge" class="bg-emerald-900/80 text-emerald-200 px-2.5 py-1 rounded-full border border-emerald-500/40 text-[11px] font-semibold">☁️ Drive Attivo</span>
-                <span id="dataOdiernaBadge" class="bg-blue-800/80 px-2.5 py-1 rounded-full border border-blue-500/40 text-[11px] md:text-xs font-medium capitalize"></span>
-                <button type="button" onclick="cambiaSchedaMobile('anagrafiche')" class="md:hidden bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded-lg text-xs font-semibold border border-white/20">
-                    ⚙️ Database
-                </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="statoCloudBadge" class="bg-emerald-900/80 text-emerald-200 px-2.5 py-1 rounded-full border border-emerald-500/40 text-[11px] font-semibold">
+                    ☁️ Drive Collegato
+                </span>
+                <div id="dataOdiernaBadge" class="text-xs md:text-sm font-medium bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 text-slate-200"></div>
             </div>
         </div>
 
-        <!-- BARRA SCHEDE DESKTOP -->
-        <div class="hidden md:flex bg-slate-100 border-b border-slate-200 px-8 pt-3 gap-2">
-            <button type="button" onclick="cambiaSchedaMobile('tutto')" id="desk-tab-tutto" class="desk-tab px-4 py-2.5 rounded-t-xl text-xs font-bold bg-white text-blue-900 border-t border-x border-slate-200 shadow-sm">🖥️ Vista Completa (Tutto)</button>
-            <button type="button" onclick="cambiaSchedaMobile('rapportino')" id="desk-tab-rapportino" class="desk-tab px-4 py-2.5 rounded-t-xl text-xs font-bold text-slate-600 hover:bg-white/60">📝 Inserimento Ore</button>
-            <button type="button" onclick="cambiaSchedaMobile('materiali')" id="desk-tab-materiali" class="desk-tab px-4 py-2.5 rounded-t-xl text-xs font-bold text-slate-600 hover:bg-white/60">🧱 Costi Materiali</button>
-            <button type="button" onclick="cambiaSchedaMobile('consuntivo')" id="desk-tab-consuntivo" class="desk-tab px-4 py-2.5 rounded-t-xl text-xs font-bold text-slate-600 hover:bg-white/60">📑 Consuntivo Lavori</button>
-            <button type="button" onclick="cambiaSchedaMobile('storico')" id="desk-tab-storico" class="desk-tab px-4 py-2.5 rounded-t-xl text-xs font-bold text-slate-600 hover:bg-white/60">📋 Storico & Report PDF</button>
-            <button type="button" onclick="cambiaSchedaMobile('anagrafiche')" id="desk-tab-anagrafiche" class="desk-tab px-4 py-2.5 rounded-t-xl text-xs font-bold text-slate-600 hover:bg-white/60">⚙️ Anagrafiche</button>
+        <!-- Barra navigazione schede su Desktop/Tablet -->
+        <div class="hidden md:flex items-center gap-1 bg-slate-100 border-b border-slate-200 px-6 pt-2.5 text-xs font-bold text-slate-600">
+            <button type="button" onclick="cambiaSchedaMobile('tutto')" id="desk-tab-tutto" class="desk-tab px-4 py-2.5 rounded-t-xl hover:bg-white/70 transition">📑 Vista Completa</button>
+            <button type="button" onclick="cambiaSchedaMobile('rapportino')" id="desk-tab-rapportino" class="desk-tab px-4 py-2.5 rounded-t-xl hover:bg-white/70 transition">📝 Rapportino Ore</button>
+            <button type="button" onclick="cambiaSchedaMobile('materiali')" id="desk-tab-materiali" class="desk-tab px-4 py-2.5 rounded-t-xl hover:bg-white/70 transition">🧱 Costi Materiali</button>
+            <button type="button" onclick="cambiaSchedaMobile('consuntivo')" id="desk-tab-consuntivo" class="desk-tab px-4 py-2.5 rounded-t-xl hover:bg-white/70 transition">📊 Consuntivo Lavori</button>
+            <button type="button" onclick="cambiaSchedaMobile('storico')" id="desk-tab-storico" class="desk-tab px-4 py-2.5 rounded-t-xl hover:bg-white/70 transition">📋 Storico & Report</button>
+            <button type="button" onclick="cambiaSchedaMobile('anagrafiche')" id="desk-tab-anagrafiche" class="desk-tab px-4 py-2.5 rounded-t-xl hover:bg-white/70 transition">⚙️ Anagrafiche</button>
         </div>
 
-        <div class="p-4 md:p-8 space-y-6 md:space-y-8">
-            
-            <!-- SEZIONE 1: DATABASE SEPARATI (ANAGRAFICHE) -->
-            <div id="sec-anagrafiche" class="sezione-app grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm">
-                <div class="col-span-full md:hidden flex justify-between items-center border-b border-slate-200 pb-2">
-                    <h2 class="text-sm font-bold text-slate-800 uppercase">⚙️ Gestione Database e Anagrafiche</h2>
-                </div>
+        <div class="p-3.5 sm:p-5 md:p-6 space-y-6 md:space-y-8">
 
-                <!-- Dipendenti -->
-                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">👤 Dipendenti & Subappalti</label>
-                    <div class="space-y-2 mb-3">
-                        <input type="text" id="nuovoDipendente" placeholder="Nome Cognome o Impresa" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                        <div class="flex gap-2">
-                            <select id="nuovoDipendenteOreMode" onchange="toggleInputOreNuovoDip()" class="flex-1 border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-semibold bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                                <option value="8">Standard 8h</option>
-                                <option value="6">Part-time 6h</option>
-                                <option value="custom">Ore personalizzate...</option>
-                                <option value="unlimited">Ore illimitate (∞)</option>
-                                <option value="none">Nessuna soglia</option>
-                            </select>
-                            <input type="number" id="nuovoDipendenteOreCustom" step="0.5" min="0.5" max="200" placeholder="Ore" class="hidden w-20 border border-slate-300 rounded-lg px-2 py-2 text-xs font-bold text-center bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <button type="button" onclick="aggiungiDipendente()" class="bg-blue-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold hover:bg-blue-700 active:scale-95 transition">Add</button>
+            <!-- SEZIONE ANAGRAFICHE -->
+            <div id="sec-anagrafiche" class="sezione-app bg-slate-50 p-4 md:p-5 rounded-xl border border-slate-200 shadow-sm">
+                <h2 class="text-sm md:text-base font-bold text-slate-800 mb-3 flex items-center gap-2">⚙️ Gestione Anagrafiche (Dipendenti / Imprese, Cantieri, Causali, Automezzi)</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Dipendenti / Subappalti con target ore giornaliero -->
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Dipendenti / Subappalti</label>
+                        <div class="space-y-2 mb-2.5">
+                            <input type="text" id="nuovoDipendente" placeholder="Nome dipendente o impresa..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <select id="nuovoDipendenteOreMode" onchange="toggleInputOreNuovoDip()" class="flex-1 min-w-[140px] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="8">Target: 8h / giorno</option>
+                                    <option value="unlimited">Ore illimitate (∞)</option>
+                                    <option value="none">Nessuna soglia</option>
+                                    <option value="custom">Personalizzato...</option>
+                                </select>
+                                <input type="number" id="nuovoDipendenteOreCustom" step="0.5" min="0.5" placeholder="Ore" class="hidden w-20 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold text-center focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <button type="button" onclick="aggiungiDipendente()" class="bg-blue-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-700 active:scale-95 transition shrink-0">+ Aggiungi</button>
+                            </div>
                         </div>
+                        <div id="listaAnagraficaDipendenti" class="space-y-1.5 max-h-40 overflow-y-auto text-xs pr-0.5"></div>
                     </div>
-                    <div id="listaAnagraficaDipendenti" class="border border-slate-100 bg-slate-50 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1.5 text-xs flex-1"></div>
-                </div>
 
-                <!-- Database Cantieri -->
-                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">🏗️ Database Cantieri</label>
-                    <div class="flex gap-2 mb-3">
-                        <input type="text" id="nuovoCantiere" placeholder="Es. Cantiere Alpha" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                        <input type="color" id="coloreCantiere" value="#D9E1F2" title="Colore Cantiere" class="w-10 h-10 border border-slate-300 rounded-lg cursor-pointer p-0.5 bg-white">
-                        <button type="button" onclick="aggiungiCantiere()" class="bg-emerald-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold hover:bg-emerald-700 active:scale-95 transition">Add</button>
+                    <!-- Cantieri -->
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Cantieri</label>
+                        <div class="flex flex-wrap gap-1.5 mb-2.5">
+                            <input type="text" id="nuovoCantiere" placeholder="Nuovo cantiere..." class="flex-1 min-w-[130px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <div class="flex items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-start">
+                                <input type="color" id="coloreCantiere" value="#E2EFDA" title="Colore Cantiere" class="w-10 h-9 border border-slate-300 rounded-lg cursor-pointer p-0.5 bg-white">
+                                <button type="button" onclick="aggiungiCantiere()" class="bg-blue-600 text-white px-3.5 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 active:scale-95 transition">+</button>
+                            </div>
+                        </div>
+                        <div id="listaAnagraficaCantieri" class="space-y-1.5 max-h-36 overflow-y-auto text-xs pr-0.5"></div>
                     </div>
-                    <div id="listaAnagraficaCantieri" class="border border-slate-100 bg-slate-50 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1.5 text-xs flex-1"></div>
-                </div>
 
-                <!-- Database Causali -->
-                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">📋 Database Causali</label>
-                    <div class="flex gap-2 mb-3">
-                        <input type="text" id="nuovaCausale" placeholder="Es. Malattia, CIG" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                        <input type="color" id="coloreCausale" value="#FFF2CC" title="Colore Causale" class="w-10 h-10 border border-slate-300 rounded-lg cursor-pointer p-0.5 bg-white">
-                        <button type="button" onclick="aggiungiCausale()" class="bg-indigo-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold hover:bg-indigo-700 active:scale-95 transition">Add</button>
+                    <!-- Causali -->
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Causali (Malattia, CIG, Ferie...)</label>
+                        <div class="flex flex-wrap gap-1.5 mb-2.5">
+                            <input type="text" id="nuovaCausale" placeholder="Nuova causale..." class="flex-1 min-w-[130px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <div class="flex items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-start">
+                                <input type="color" id="coloreCausale" value="#FFF2CC" title="Colore Causale" class="w-10 h-9 border border-slate-300 rounded-lg cursor-pointer p-0.5 bg-white">
+                                <button type="button" onclick="aggiungiCausale()" class="bg-blue-600 text-white px-3.5 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 active:scale-95 transition">+</button>
+                            </div>
+                        </div>
+                        <div id="listaAnagraficaCausali" class="space-y-1.5 max-h-36 overflow-y-auto text-xs pr-0.5"></div>
                     </div>
-                    <div id="listaAnagraficaCausali" class="border border-slate-100 bg-slate-50 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1.5 text-xs flex-1"></div>
-                </div>
 
-                <!-- Automezzi -->
-                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">🚚 Automezzi</label>
-                    <div class="flex gap-2 mb-3">
-                        <input type="text" id="nuovoAutomezzo" placeholder="Targa o Mezzo" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                        <button type="button" onclick="aggiungiAutomezzo()" class="bg-amber-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold hover:bg-amber-700 active:scale-95 transition">Add</button>
+                    <!-- Automezzi -->
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Automezzi</label>
+                        <div class="flex gap-1.5 mb-2.5">
+                            <input type="text" id="nuovoAutomezzo" placeholder="Nuovo mezzo..." class="flex-1 min-w-0 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <button type="button" onclick="aggiungiAutomezzo()" class="bg-blue-600 text-white px-3.5 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 active:scale-95 transition shrink-0">+</button>
+                        </div>
+                        <div id="listaAnagraficaAutomezzi" class="space-y-1.5 max-h-36 overflow-y-auto text-xs pr-0.5"></div>
                     </div>
-                    <div id="listaAnagraficaAutomezzi" class="border border-slate-100 bg-slate-50 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1.5 text-xs flex-1"></div>
                 </div>
             </div>
 
-            <!-- SEZIONE 2: INSERIMENTO GIORNALIERO PER SINGOLO CANTIERE -->
-            <div id="sec-rapportino" class="sezione-app bg-gradient-to-br from-blue-50/80 to-indigo-50/40 p-4 md:p-6 rounded-xl border border-blue-200/80 shadow-sm">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 id="formTitle" class="text-base md:text-lg font-bold text-blue-900 flex items-center gap-2">📝 Rapportino Giornaliero</h2>
-                    <span id="editBadge" class="hidden bg-amber-500 text-white text-xs px-2.5 py-1 rounded-full font-semibold">Modifica</span>
+            <!-- SEZIONE INSERIMENTO RAPPORTINO GIORNALIERO -->
+            <div id="sec-rapportino" class="sezione-app bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <h2 id="formTitle" class="text-base md:text-lg font-bold text-slate-800 flex items-center gap-2">📝 Rapportino Giornaliero</h2>
+                    <span id="editBadge" class="hidden bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-full border border-amber-300">Modalità Modifica Attiva</span>
                 </div>
                 <input type="hidden" id="editSessionId" value="">
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+
+                <!-- Riga 1: Data & Cantiere -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-3.5 md:p-4 rounded-xl border border-slate-200">
                     <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label class="block text-xs font-bold text-slate-600 uppercase">Data Intervento</label>
-                            <button type="button" onclick="impostaDataOggi()" class="text-[11px] font-bold text-blue-700 hover:text-blue-900 bg-blue-100/80 hover:bg-blue-200 px-2 py-0.5 rounded-md transition">📅 Metti Oggi</button>
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label class="block text-xs font-bold text-slate-600 uppercase">Data Rapportino</label>
+                            <button type="button" onclick="impostaDataOggi()" class="text-[11px] font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-md transition">
+                                📅 Oggi
+                            </button>
                         </div>
-                        <input type="date" id="inputData" onchange="aggiornaControlloOreGiornaliere(); verificaAvvisoData();" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm">
+                        <input type="date" id="inputData" onchange="aggiornaControlloOreGiornaliere(); verificaAvvisoData();" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm font-semibold">
                         <div id="avvisoDataRapportino" class="hidden mt-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border"></div>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Cantiere o Causale Principale</label>
-                        <select id="selectCantiereGlobale" onchange="aggiornaCantierePrincipaleUI(); caricaUltimoRapportinoPerCantiere(this.value); verificaAvvisoData();" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Cantiere / Causale Principale</label>
+                        <select id="selectCantiereGlobale" onchange="aggiornaCantierePrincipaleUI(); caricaUltimoRapportinoPerCantiere(this.value); verificaAvvisoData();" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm">
                             <option value="">-- Seleziona Cantiere o Causale --</option>
                         </select>
-                        <p class="text-[11px] text-blue-700/80 mt-1">Selezionando un cantiere carica automaticamente l'ultima squadra usata.</p>
                     </div>
                 </div>
 
-                <!-- Squadra Dipendenti con Checkbox, Ore e Causale Individuale -->
-                <div class="mb-5 bg-white p-3.5 md:p-4 rounded-xl border border-slate-200 shadow-sm">
-                    <div class="flex justify-between items-center mb-3">
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">👥 Squadra Dipendenti, Ore & Causali</label>
-                        <div class="space-x-2">
-                            <button type="button" onclick="selezionaTuttiDipendenti(true)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1 rounded-lg">Seleziona Tutti</button>
-                            <button type="button" onclick="selezionaTuttiDipendenti(false)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1 rounded-lg">Deseleziona</button>
+                <!-- Riga 2: Dipendenti / Subappalti & Ore -->
+                <div class="bg-white border border-slate-200 rounded-xl p-3.5 md:p-4 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                        <label class="block text-xs font-bold text-slate-700 uppercase">👷 Dipendenti / Subappalti & Ore (spunta chi ha lavorato)</label>
+                        <div class="flex items-center gap-2 text-xs">
+                            <button type="button" onclick="selezionaTuttiDipendenti(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Seleziona tutti</button>
+                            <button type="button" onclick="selezionaTuttiDipendenti(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Deseleziona tutti</button>
                         </div>
                     </div>
-                    <div id="riepilogoOreGiornaliereDipendenti" class="mb-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
-                    <div id="containerListaDipendentiOre" oninput="aggiornaControlloOreGiornaliere()" onchange="aggiornaControlloOreGiornaliere()" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+
+                    <div id="riepilogoOreGiornaliereDipendenti" class="mb-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700"></div>
+
+                    <div id="containerListaDipendentiOre" class="space-y-2.5"></div>
                 </div>
 
-                <!-- Automezzi con Ore di Utilizzo -->
-                <div class="mb-5">
-                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">🚚 Automezzi Utilizzati e Ore:</label>
-                    <div id="checkboxInserimentoAutomezzi" class="bg-white border border-slate-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto text-sm shadow-sm"></div>
+                <!-- Riga 3: Automezzi -->
+                <div class="bg-white border border-slate-200 rounded-xl p-3.5 md:p-4 shadow-sm">
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-2.5">🚚 Automezzi Utilizzati</label>
+                    <div id="checkboxInserimentoAutomezzi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
                 </div>
 
-                <!-- Note e Rilievi Misure -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+                <!-- Riga 4: Note & Rilievi -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Note di cantiere</label>
-                        <textarea id="inputNote" rows="2" placeholder="Eventuali annotazioni o imprevisti..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm"></textarea>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Note di Cantiere</label>
+                        <textarea id="inputNote" rows="2" placeholder="Eventuali note o comunicazioni..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Rilievi Misure / Lavorazioni</label>
-                        <textarea id="inputRilievi" rows="2" placeholder="Dimensioni, quantità, pezzi montati..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm"></textarea>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Rilievi Misure / Lavorazioni</label>
+                        <textarea id="inputRilievi" rows="2" placeholder="Misure, mq, ml, dettagli lavorazioni..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
                     </div>
                 </div>
 
-                <div class="flex flex-col sm:flex-row gap-3">
-                    <button id="btnSalva" type="button" onclick="registraPresenzeIndividuali()" class="flex-1 bg-blue-600 text-white py-3.5 rounded-xl text-sm font-bold hover:bg-blue-700 active:scale-[0.99] transition shadow-md flex items-center justify-center gap-2">
-                        💾 Registra & Salva PDF su Drive
+                <!-- Pulsanti Azione Form -->
+                <div class="flex flex-col sm:flex-row justify-end gap-2.5 pt-2">
+                    <button type="button" id="btnAnnulla" onclick="resetForm()" class="hidden w-full sm:w-auto bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3 px-5 rounded-xl text-sm transition">
+                        ✕ Annulla
                     </button>
-                    <button id="btnAnnulla" type="button" onclick="resetForm()" class="hidden bg-slate-500 text-white px-6 py-3.5 rounded-xl text-sm font-bold hover:bg-slate-600 transition shadow-md">
-                        Annulla
+                    <button type="button" id="btnSalva" onclick="registraPresenzeIndividuali()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl text-sm shadow-md active:scale-95 transition">
+                        💾 Registra & Salva PDF su Drive
                     </button>
                 </div>
             </div>
 
             <!-- SEZIONE COSTI MATERIALI (DDT / FATTURE) -->
-            <div id="sec-materiali" class="sezione-app bg-gradient-to-br from-emerald-50/80 to-teal-50/40 p-4 md:p-6 rounded-xl border border-emerald-200 shadow-sm">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 id="formMaterialiTitle" class="text-base md:text-lg font-bold text-emerald-900 flex items-center gap-2">🧱 Costi Materiali (DDT / Fatture)</h2>
-                    <span id="editMaterialeBadge" class="hidden bg-amber-500 text-white text-xs px-2.5 py-1 rounded-full font-semibold">Modifica</span>
+            <div id="sec-materiali" class="sezione-app bg-white p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <h2 id="formMaterialiTitle" class="text-base md:text-lg font-bold text-slate-800 flex items-center gap-2">🧱 Costi Materiali (DDT / Fatture)</h2>
+                    <span id="editMaterialeBadge" class="hidden bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full border border-emerald-300">Modifica Documento</span>
                 </div>
                 <input type="hidden" id="editMaterialeId" value="">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 bg-slate-50 p-3.5 md:p-4 rounded-xl border border-slate-200">
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Cantiere di Destinazione</label>
-                        <select id="selectCantiereMateriale" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-sm">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Cantiere</label>
+                        <select id="selectCantiereMateriale" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-sm">
                             <option value="">-- Seleziona Cantiere --</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Fornitore</label>
-                        <input type="text" id="inputFornitoreMateriale" list="listaFornitoriSuggeriti" placeholder="Es. Edilmarket, Leroy Merlin..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-sm">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Fornitore</label>
+                        <input type="text" id="inputFornitoreMateriale" list="listaFornitoriSuggeriti" placeholder="Es. Edilferramenta..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-sm">
                         <datalist id="listaFornitoriSuggeriti"></datalist>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Tipo Documento</label>
-                        <select id="tipoDocMateriale" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-sm">
-                            <option value="DDT">DDT (Documento di Trasporto)</option>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Tipo Documento</label>
+                        <select id="tipoDocMateriale" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-sm">
+                            <option value="DDT">DDT</option>
                             <option value="Fattura">Fattura</option>
-                            <option value="Scontrino / Ricevuta">Scontrino / Ricevuta</option>
+                            <option value="Ricevuta">Ricevuta</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Numero DDT / Fattura</label>
-                        <input type="text" id="numeroDocMateriale" placeholder="Es. DDT 145 o Fatt. 88" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-sm">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Numero Doc.</label>
+                        <input type="text" id="numeroDocMateriale" placeholder="Es. 124/A" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-sm">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Data Documento</label>
-                        <input type="date" id="dataDocMateriale" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-sm">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Data Documento</label>
+                        <input type="date" id="dataDocMateriale" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none shadow-sm">
                     </div>
                 </div>
 
                 <!-- Voci Materiali -->
-                <div class="mb-5 bg-white p-3.5 md:p-4 rounded-xl border border-slate-200 shadow-sm">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-3">
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">📦 Voci Materiali e Prezzi</label>
-                        <button type="button" onclick="aggiungiRigaMateriale()" class="w-full sm:w-auto bg-emerald-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold hover:bg-emerald-700 active:scale-95 transition shadow-sm">
-                            + Aggiungi Voce Materiale
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold text-slate-700 uppercase">Voci Materiale del Documento</label>
+                        <button type="button" onclick="aggiungiRigaMateriale()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-lg text-xs font-bold transition">+ Aggiungi Voce</button>
+                    </div>
+                    <div id="containerVociMateriali" class="space-y-2.5"></div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 bg-emerald-50/70 border border-emerald-200 p-3.5 md:p-4 rounded-xl">
+                    <div class="text-xs md:text-sm font-bold text-emerald-950">
+                        Totale Documento: <span id="totaleDocumentoLive" class="text-base md:text-lg font-extrabold text-emerald-800 ml-1">€ 0,00</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <button type="button" id="btnAnnullaMateriale" onclick="resetFormMateriali()" class="hidden w-full sm:w-auto bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 px-4 rounded-xl text-xs transition">Annulla</button>
+                        <button type="button" id="btnSalvaMateriale" onclick="registraDocumentoMateriale()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-5 rounded-xl text-xs md:text-sm shadow-sm active:scale-95 transition">
+                            💾 Registra Costo Materiali
                         </button>
                     </div>
-
-                    <div class="hidden md:grid md:grid-cols-12 gap-2 text-[11px] font-bold text-slate-500 uppercase px-2 mb-1">
-                        <div class="col-span-6">Descrizione Materiale / Articolo</div>
-                        <div class="col-span-2 text-center">Quantità</div>
-                        <div class="col-span-2 text-right">Prezzo Unit. (€)</div>
-                        <div class="col-span-2 text-right">Totale Riga</div>
-                    </div>
-
-                    <div id="containerVociMateriali" class="space-y-3 md:space-y-2"></div>
-
-                    <div class="mt-4 pt-3 border-t border-slate-200 flex justify-between sm:justify-end items-center gap-4">
-                        <span class="text-xs font-bold text-slate-600 uppercase">Totale Documento:</span>
-                        <span id="totaleDocumentoLive" class="text-lg font-extrabold text-emerald-700 bg-emerald-50 px-3.5 py-1.5 rounded-xl border border-emerald-200">€ 0,00</span>
-                    </div>
                 </div>
 
-                <div class="flex flex-col sm:flex-row gap-3">
-                    <button id="btnSalvaMateriale" type="button" onclick="registraDocumentoMateriale()" class="flex-1 bg-emerald-600 text-white py-3.5 rounded-xl text-sm font-bold hover:bg-emerald-700 active:scale-[0.99] transition shadow-md flex items-center justify-center gap-2">
-                        💾 Registra Costo Materiali
-                    </button>
-                    <button id="btnAnnullaMateriale" type="button" onclick="resetFormMateriali()" class="hidden bg-slate-500 text-white px-6 py-3.5 rounded-xl text-sm font-bold hover:bg-slate-600 transition shadow-md">
-                        Annulla
-                    </button>
-                </div>
-
-                <!-- Storico Materiali -->
-                <div class="mt-6 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                    <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                        <h3 class="font-bold text-slate-800 text-sm">🧾 Archivio DDT / Fatture</h3>
-                        <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <label class="text-xs font-semibold text-slate-600 uppercase whitespace-nowrap">Cantiere:</label>
-                            <select id="filtroCantiereMateriali" onchange="aggiornaTabellaMateriali()" class="flex-1 sm:w-48 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                <option value="">Tutti i Cantieri</option>
-                            </select>
-                        </div>
+                <!-- Elenco Documenti Materiali Registrati -->
+                <div class="space-y-3 pt-2">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                        <h3 class="text-sm font-bold text-slate-800">📦 Documenti Materiali Registrati</h3>
+                        <select id="filtroCantiereMateriali" onchange="aggiornaTabellaMateriali()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white font-medium">
+                            <option value="">Tutti i Cantieri</option>
+                        </select>
                     </div>
-
-                    <div id="cardsMaterialiMobile" class="md:hidden divide-y divide-slate-200"></div>
-
-                    <div class="hidden md:block overflow-x-auto max-h-64 overflow-y-auto">
+                    <div id="cardsMaterialiMobile" class="md:hidden divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden"></div>
+                    <div class="hidden md:block overflow-x-auto border border-slate-200 rounded-xl">
                         <table class="w-full text-left border-collapse text-xs">
-                            <thead class="sticky top-0 bg-slate-100 text-slate-700 uppercase tracking-wider border-b border-slate-200">
-                                <tr>
-                                    <th class="p-3 border-r">Data</th>
-                                    <th class="p-3 border-r">Cantiere</th>
-                                    <th class="p-3 border-r">Fornitore</th>
-                                    <th class="p-3 border-r">Documento</th>
-                                    <th class="p-3 border-r">Dettaglio Voci</th>
-                                    <th class="p-3 border-r text-right">Totale (€)</th>
-                                    <th class="p-3 text-center">Azioni</th>
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 uppercase border-b border-slate-200">
+                                    <th class="p-2.5 border-r">Data</th>
+                                    <th class="p-2.5 border-r">Cantiere</th>
+                                    <th class="p-2.5 border-r">Fornitore</th>
+                                    <th class="p-2.5 border-r">Documento</th>
+                                    <th class="p-2.5 border-r">Voci Materiale</th>
+                                    <th class="p-2.5 border-r text-right">Totale</th>
+                                    <th class="p-2.5 text-center">Azioni</th>
                                 </tr>
                             </thead>
                             <tbody id="tabellaMaterialiBody" class="divide-y divide-slate-100"></tbody>
@@ -289,60 +268,59 @@
                 </div>
             </div>
 
-            <!-- SEZIONE: CONSUNTIVO LAVORI CANTIERE -->
-            <div id="sec-consuntivo" class="sezione-app bg-gradient-to-br from-amber-50/80 to-orange-50/40 p-4 md:p-6 rounded-xl border border-amber-200 shadow-sm">
-                <div class="mb-4">
-                    <h2 class="text-base md:text-lg font-bold text-amber-950 flex items-center gap-2">📑 Consuntivo Lavori Cantiere</h2>
-                    <p class="text-xs text-slate-600 mt-0.5">Calcola il totale economico tra Manodopera effettiva, Mezzi, Materiali ed eventuali Spese Generali / Utile d'Impresa</p>
+            <!-- SEZIONE CONSUNTIVO LAVORI -->
+            <div id="sec-consuntivo" class="sezione-app bg-slate-50 p-4 md:p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div>
+                        <h2 class="text-sm md:text-base font-bold text-slate-800 flex items-center gap-2">📑 Consuntivo Lavori (Manodopera, Mezzi & Materiali)</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Imposta un prezzo base unico e poi personalizza ore, tariffe, prezzi unitari o escludi singole voci tramite spunta.</p>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5 bg-white p-4 rounded-xl border border-amber-200/80 shadow-sm mb-6">
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Seleziona Cantiere *</label>
-                        <select id="selectCantiereConsuntivo" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5 items-end">
+                    <div class="sm:col-span-2 lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Cantiere</label>
+                        <select id="selectCantiereConsuntivo" onchange="aggiornaConsuntivoSeVisibile()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-sm">
                             <option value="">-- Seleziona Cantiere --</option>
                         </select>
                     </div>
+
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Tariffa Manod. (€/h)</label>
-                        <input type="number" id="costoOrarioManodopera" step="0.5" min="0" value="30.00" oninput="aggiornaConsuntivoSeVisibile()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-blue-50/40 font-bold text-blue-900 focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Tariffa Mezzi (€/h)</label>
-                        <input type="number" id="costoOrarioMezzi" step="0.5" min="0" value="25.00" oninput="aggiornaConsuntivoSeVisibile()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-amber-50/40 font-bold text-amber-900 focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Dal (Opzionale)</label>
-                        <input type="date" id="consuntivoDataInizio" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Al (Opzionale)</label>
-                        <input type="date" id="consuntivoDataFine" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Dal</label>
+                        <input type="date" id="consuntivoDataInizio" onchange="aggiornaConsuntivoSeVisibile()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-sm">
                     </div>
 
-                    <!-- MAGGIORAZIONI OPZIONALI: SPESE GENERALI & UTILE D'IMPRESA -->
-                    <div class="sm:col-span-2 lg:col-span-6 grid grid-cols-1 md:grid-cols-2 gap-3 pt-2.5 border-t border-slate-100">
-                        <div class="flex items-center justify-between gap-3 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
-                            <label class="flex items-center gap-2.5 cursor-pointer select-none flex-1">
-                                <input type="checkbox" id="chkSpeseGenerali" onchange="toggleInputMaggiorazione('spese'); aggiornaConsuntivoSeVisibile();" class="w-4 h-4 text-indigo-600 rounded cursor-pointer">
-                                <div>
-                                    <span class="block text-xs font-bold text-slate-800 uppercase">Spese Generali</span>
-                                    <span class="block text-[10px] text-slate-500">Calcolate sul totale costi diretti</span>
-                                </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Al</label>
+                        <input type="date" id="consuntivoDataFine" onchange="aggiornaConsuntivoSeVisibile()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Tariffa Base Manodopera (€/h)</label>
+                        <input type="number" id="costoOrarioManodopera" step="0.5" min="0" value="25" onchange="applicaTariffaBaseManodopera()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white text-right font-bold text-blue-900 focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Tariffa Base Mezzi (€/h)</label>
+                        <input type="number" id="costoOrarioMezzi" step="0.5" min="0" value="25" onchange="applicaTariffaBaseMezzi()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white text-right font-bold text-amber-900 focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-sm">
+                    </div>
+
+                    <div class="sm:col-span-2 lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div class="flex items-center justify-between bg-indigo-50/70 border border-indigo-200 rounded-xl px-3.5 py-2.5">
+                            <label class="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-indigo-950">
+                                <input type="checkbox" id="chkSpeseGenerali" onchange="toggleInputMaggiorazione('spese'); aggiornaConsuntivoSeVisibile();" class="w-4 h-4 text-indigo-600 rounded">
+                                <span>Spese Generali</span>
                             </label>
                             <div class="flex items-center gap-1.5">
-                                <input type="number" id="percSpeseGenerali" step="0.5" min="0" max="500" value="15" disabled oninput="aggiornaConsuntivoSeVisibile()" class="w-20 border border-slate-300 rounded-lg px-2 py-1.5 text-sm bg-white text-right font-bold text-indigo-900 disabled:opacity-40 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <input type="number" id="percSpeseGenerali" step="0.5" min="0" max="500" value="10" disabled oninput="aggiornaConsuntivoSeVisibile()" class="w-20 border border-slate-300 rounded-lg px-2 py-1.5 text-sm bg-white text-right font-bold text-indigo-900 disabled:opacity-40 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                                 <span class="text-xs font-bold text-slate-600">%</span>
                             </div>
                         </div>
 
-                        <div class="flex items-center justify-between gap-3 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
-                            <label class="flex items-center gap-2.5 cursor-pointer select-none flex-1">
-                                <input type="checkbox" id="chkUtileImpresa" onchange="toggleInputMaggiorazione('utile'); aggiornaConsuntivoSeVisibile();" class="w-4 h-4 text-purple-600 rounded cursor-pointer">
-                                <div>
-                                    <span class="block text-xs font-bold text-slate-800 uppercase">Utile d'Impresa</span>
-                                    <span class="block text-[10px] text-slate-500">Applicato sul totale + eventuali spese generali</span>
-                                </div>
+                        <div class="flex items-center justify-between bg-purple-50/70 border border-purple-200 rounded-xl px-3.5 py-2.5">
+                            <label class="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-purple-950">
+                                <input type="checkbox" id="chkUtileImpresa" onchange="toggleInputMaggiorazione('utile'); aggiornaConsuntivoSeVisibile();" class="w-4 h-4 text-purple-600 rounded">
+                                <span>Utile d'Impresa</span>
                             </label>
                             <div class="flex items-center gap-1.5">
                                 <input type="number" id="percUtileImpresa" step="0.5" min="0" max="500" value="10" disabled oninput="aggiornaConsuntivoSeVisibile()" class="w-20 border border-slate-300 rounded-lg px-2 py-1.5 text-sm bg-white text-right font-bold text-purple-900 disabled:opacity-40 focus:ring-2 focus:ring-purple-500 focus:outline-none">
@@ -351,13 +329,18 @@
                         </div>
                     </div>
 
-                    <div class="sm:col-span-2 lg:col-span-6 flex flex-col sm:flex-row justify-end gap-2.5 pt-2 border-t border-slate-100">
-                        <button type="button" onclick="generaConsuntivoSchermo()" class="w-full sm:w-auto bg-amber-600 text-white py-3 px-6 rounded-xl text-xs md:text-sm font-bold hover:bg-amber-700 active:scale-95 transition shadow-sm">
-                            🔍 Elabora Consuntivo Lavori
+                    <div class="sm:col-span-2 lg:col-span-6 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2.5 pt-2 border-t border-slate-100">
+                        <button type="button" onclick="resetOverrideConsuntivo(true)" class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 py-3 px-4 rounded-xl text-xs font-bold transition">
+                            ↺ Ripristina Valori Originali
                         </button>
-                        <button type="button" onclick="esportaConsuntivoPDF()" class="w-full sm:w-auto bg-slate-800 text-white py-3 px-5 rounded-xl text-xs md:text-sm font-bold hover:bg-slate-900 active:scale-95 transition shadow-sm">
-                            📥 Scarica & Salva su Drive
-                        </button>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <button type="button" onclick="generaConsuntivoSchermo()" class="w-full sm:w-auto bg-amber-600 text-white py-3 px-6 rounded-xl text-xs md:text-sm font-bold hover:bg-amber-700 active:scale-95 transition shadow-sm">
+                                🔍 Elabora Consuntivo Lavori
+                            </button>
+                            <button type="button" onclick="esportaConsuntivoPDF()" class="w-full sm:w-auto bg-slate-800 text-white py-3 px-5 rounded-xl text-xs md:text-sm font-bold hover:bg-slate-900 active:scale-95 transition shadow-sm">
+                                📥 Scarica & Salva su Drive
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -367,6 +350,7 @@
                         <div>
                             <h3 id="titoloConsuntivoOutput" class="text-base md:text-lg font-extrabold text-slate-800 uppercase"></h3>
                             <p id="periodoConsuntivoOutput" class="text-xs text-slate-500 font-medium"></p>
+                            <p class="text-[11px] text-amber-800 font-semibold mt-1">💡 Puoi spuntare/despuntare ogni voce e modificare ore, tariffe o prezzi direttamente nelle tabelle: i totali e il PDF si aggiornano subito.</p>
                         </div>
                         <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full lg:w-auto">
                             <div class="bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl text-right">
@@ -397,16 +381,23 @@
                     </div>
 
                     <div>
-                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">👷 1. Ore Lavorate e Assenze (Manodopera & Mezzi)</h4>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">👷 1. Ore Lavorate e Assenze (Manodopera & Mezzi)</h4>
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <button type="button" onclick="impostaSpuntaGruppo('ore', true)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Spunta tutte</button>
+                                <button type="button" onclick="impostaSpuntaGruppo('ore', false)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Deseleziona tutte</button>
+                            </div>
+                        </div>
                         <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                            <table class="w-full text-left border-collapse text-xs min-w-[520px]">
+                            <table class="w-full text-left border-collapse text-xs min-w-[650px]">
                                 <thead>
                                     <tr class="bg-slate-100 text-slate-700 uppercase border-b border-slate-200">
+                                        <th class="p-2.5 border-r text-center w-11" title="Includi voce nel consuntivo e nel PDF">Incl.</th>
                                         <th class="p-2.5 border-r">Dipendente / Risorsa</th>
                                         <th class="p-2.5 border-r">Attività / Causale</th>
                                         <th class="p-2.5 border-r text-center">Presenze</th>
-                                        <th class="p-2.5 border-r text-right">Ore</th>
-                                        <th class="p-2.5 border-r text-right">Tariffa</th>
+                                        <th class="p-2.5 border-r text-center">Ore</th>
+                                        <th class="p-2.5 border-r text-center">Tariffa (€/h)</th>
                                         <th class="p-2.5 text-right">Importo (€)</th>
                                     </tr>
                                 </thead>
@@ -416,17 +407,24 @@
                     </div>
 
                     <div>
-                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">📦 2. Dettaglio Analitico Materiali</h4>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">📦 2. Dettaglio Analitico Materiali</h4>
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <button type="button" onclick="impostaSpuntaGruppo('materiali', true)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Spunta tutte</button>
+                                <button type="button" onclick="impostaSpuntaGruppo('materiali', false)" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Deseleziona tutte</button>
+                            </div>
+                        </div>
                         <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                            <table class="w-full text-left border-collapse text-xs min-w-[560px]">
+                            <table class="w-full text-left border-collapse text-xs min-w-[680px]">
                                 <thead>
                                     <tr class="bg-slate-100 text-slate-700 uppercase border-b border-slate-200">
+                                        <th class="p-2.5 border-r text-center w-11" title="Includi voce nel consuntivo e nel PDF">Incl.</th>
                                         <th class="p-2.5 border-r">Data</th>
                                         <th class="p-2.5 border-r">Fornitore</th>
                                         <th class="p-2.5 border-r">Documento</th>
                                         <th class="p-2.5 border-r">Materiale</th>
                                         <th class="p-2.5 border-r text-center">Q.tà</th>
-                                        <th class="p-2.5 border-r text-right">Prezzo U.</th>
+                                        <th class="p-2.5 border-r text-center">Prezzo U. (€)</th>
                                         <th class="p-2.5 text-right">Importo</th>
                                     </tr>
                                 </thead>
@@ -437,7 +435,7 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
                         <div>
-                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">🧾 3. Riepilogo Documenti Materiale</h4>
+                            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">🧾 3. Riepilogo Documenti Materiale (Voci Incluse)</h4>
                             <div class="overflow-x-auto border border-slate-200 rounded-xl">
                                 <table class="w-full text-left border-collapse text-xs">
                                     <thead>
@@ -445,7 +443,7 @@
                                             <th class="p-2 border-r">Data</th>
                                             <th class="p-2 border-r">Fornitore</th>
                                             <th class="p-2 border-r">Riferimento</th>
-                                            <th class="p-2 text-right">Totale Doc.</th>
+                                            <th class="p-2 text-right">Totale Incl.</th>
                                         </tr>
                                     </thead>
                                     <tbody id="consuntivoTabellaMaterialiRiepilogo" class="divide-y divide-slate-100"></tbody>
@@ -457,15 +455,15 @@
                             <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider border-b border-slate-200 pb-2">📊 Riepilogo Economico Finale</h4>
                             <div class="space-y-2 text-xs">
                                 <div class="flex justify-between items-center gap-2">
-                                    <span class="text-slate-600">Manodopera effettiva (<span id="sintesiOreManodopera">0h</span> × <span id="sintesiTariffaManodopera">€0/h</span>):</span>
+                                    <span class="text-slate-600">Manodopera effettiva (<span id="sintesiOreManodopera">0.00 h</span>):</span>
                                     <span id="sintesiTotaleManodopera" class="font-bold text-blue-900 whitespace-nowrap">€ 0,00</span>
                                 </div>
                                 <div class="flex justify-between items-center gap-2">
-                                    <span class="text-slate-600">Automezzi (<span id="sintesiOreMezzi">0h</span> × <span id="sintesiTariffaMezzi">€0/h</span>):</span>
+                                    <span class="text-slate-600">Automezzi (<span id="sintesiOreMezzi">0.00 h</span>):</span>
                                     <span id="sintesiTotaleMezzi" class="font-bold text-amber-900 whitespace-nowrap">€ 0,00</span>
                                 </div>
                                 <div class="flex justify-between items-center gap-2">
-                                    <span class="text-slate-600">Materiali (<span id="sintesiNumDoc">0</span> DDT/Fatture):</span>
+                                    <span class="text-slate-600">Materiali (<span id="sintesiNumDoc">0</span> DDT/Fatture incluse):</span>
                                     <span id="sintesiSpesaMateriali" class="font-bold text-emerald-800 whitespace-nowrap">€ 0,00</span>
                                 </div>
 
@@ -558,7 +556,7 @@
                             <h3 class="font-bold text-slate-800 text-base">📋 Storico Rapportini Giornalieri</h3>
                             <p class="text-xs text-slate-500 mt-0.5">Filtra, copia, modifica o scarica in PDF i rapportini</p>
                         </div>
-                        
+
                         <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                             <button type="button" onclick="selezionaTuttiRapportini(true)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs px-3 py-2 rounded-lg font-semibold transition">Tutti</button>
                             <button type="button" onclick="selezionaTuttiRapportini(false)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs px-3 py-2 rounded-lg font-semibold transition">Nessuno</button>
@@ -628,7 +626,7 @@
 
     <script>
         // =========================================================================
-        // URL WEB APP DI GOOGLE APPS SCRIPT (AGGIORNATO)
+        // URL WEB APP DI GOOGLE APPS SCRIPT
         // =========================================================================
         const URL_GOOGLE_DRIVE = "https://script.google.com/macros/s/AKfycbxXdPYGi0YG8WJSuzxa2_vwy8dlJ0jhn85rL0dXavF_tNzecXRTx_OTL-ozjxvC4pQW/exec";
         // =========================================================================
@@ -643,7 +641,7 @@
             const toast = document.getElementById('toastCloud');
             const icon = document.getElementById('toastCloudIcon');
             const msg = document.getElementById('toastCloudText');
-            
+
             msg.textContent = testo;
             if (tipo === "success") {
                 icon.textContent = "✅";
@@ -683,7 +681,6 @@
                     body: JSON.stringify(payload)
                 });
                 mostraNotificaCloud("PDF salvato su Drive!", "success");
-                console.log("Sincronizzazione file su Drive completata.");
             } catch (error) {
                 console.error("Errore sincronizzazione Google Drive:", error);
                 mostraNotificaCloud("Errore salvataggio PDF su Drive", "error");
@@ -723,15 +720,15 @@
             if (info.oreTarget === null || info.oreTarget === undefined || isNaN(info.oreTarget)) return "Nessuna soglia";
             return `${info.oreTarget}h`;
         }
-        
+
         let cantieri = JSON.parse(localStorage.getItem('gestionale_cantieri')) || [
-            {nome: "Cantiere 1", colore: "#E2EFDA"}, {nome: "Cantiere 2", colore: "#D9E1F2"}, 
-            {nome: "Cantiere 3", colore: "#FCE4D6"}, {nome: "Cantiere 4", colore: "#EDEDED"}
+            { nome: "Cantiere 1", colore: "#E2EFDA" }, { nome: "Cantiere 2", colore: "#D9E1F2" },
+            { nome: "Cantiere 3", colore: "#FCE4D6" }, { nome: "Cantiere 4", colore: "#EDEDED" }
         ];
 
         let causali = JSON.parse(localStorage.getItem('gestionale_causali')) || [
-            {nome: "Malattia", colore: "#FFF2CC"}, {nome: "CIG", colore: "#F2F2F2"},
-            {nome: "Ferie", colore: "#E2EFDA"}, {nome: "Permesso", colore: "#FCE4D6"}
+            { nome: "Malattia", colore: "#FFF2CC" }, { nome: "CIG", colore: "#F2F2F2" },
+            { nome: "Ferie", colore: "#E2EFDA" }, { nome: "Permesso", colore: "#FCE4D6" }
         ];
 
         let automezzi = JSON.parse(localStorage.getItem('gestionale_automezzi')) || ["Furgone Daily", "Fiat Doblò", "Autocarro Gru"];
@@ -824,6 +821,15 @@
             const parti = dataStr.split('-');
             if (parti.length !== 3) return dataStr;
             return `${parti[2]}.${parti[1]}.${parti[0].slice(-2)}`;
+        }
+
+        function formattaDataGGMMAAAA(dataStr) {
+            if (!dataStr) return '';
+            const parti = dataStr.toString().split('-');
+            if (parti.length === 3) {
+                return `${parti[2]}-${parti[1]}-${parti[0]}`;
+            }
+            return dataStr;
         }
 
         async function salvaStorage() {
@@ -996,7 +1002,7 @@
                 divChkMezzi.innerHTML += `
                     <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                         <label class="flex items-center gap-2.5 cursor-pointer flex-1">
-                            <input type="checkbox" value="${m}" onchange="toggleMezzoOre(this)" class="chk-ins-mezzo rounded text-amber-600 w-5 h-5"> 
+                            <input type="checkbox" value="${m}" onchange="toggleMezzoOre(this)" class="chk-ins-mezzo rounded text-amber-600 w-5 h-5">
                             <span class="font-semibold text-slate-700 text-xs sm:text-sm">${m}</span>
                         </label>
                         <input type="number" placeholder="Ore" value="8" step="0.5" min="0" max="24" id="ore_mezzo_${m}" class="input-mezzo-ore hidden w-20 border border-slate-300 rounded-lg px-2 py-1 text-sm bg-white text-center font-bold">
@@ -1511,7 +1517,7 @@
             }
 
             lista.forEach(doc => {
-                const vociBadge = doc.voci.map(v => 
+                const vociBadge = doc.voci.map(v =>
                     `<span class="inline-block bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px] mr-1 mb-1">${v.descrizione} (x${v.quantita} @ ${formatValuta(v.prezzoUnitario)})</span>`
                 ).join('');
 
@@ -1551,6 +1557,146 @@
             });
         }
 
+        // =========================================================================
+        // CONSUNTIVO LAVORI: MODIFICA MANUALE RIGHE, TARIFFE, PREZZI E SPUNTE
+        // =========================================================================
+        let consuntivoOverrides = {
+            dipendenti: {},
+            mezzi: {},
+            materiali: {}
+        };
+        let ultimoConsuntivoCalcolato = null;
+
+        function getChiaveContestoConsuntivo() {
+            const cantiere = document.getElementById('selectCantiereConsuntivo').value || '';
+            const dInizio = document.getElementById('consuntivoDataInizio').value || '';
+            const dFine = document.getElementById('consuntivoDataFine').value || '';
+            return `${cantiere}||${dInizio}||${dFine}`;
+        }
+
+        function resetOverrideConsuntivo(rigeneraSeVisibile = false) {
+            consuntivoOverrides = {
+                dipendenti: {},
+                mezzi: {},
+                materiali: {}
+            };
+            if (rigeneraSeVisibile) {
+                aggiornaConsuntivoSeVisibile();
+            }
+        }
+
+        function applicaTariffaBaseManodopera() {
+            const nuovaTariffa = parseFloat(document.getElementById('costoOrarioManodopera').value) || 0;
+            localStorage.setItem('gestionale_tariffa_manodopera', nuovaTariffa);
+            const ctx = getChiaveContestoConsuntivo();
+            if (consuntivoOverrides.dipendenti[ctx]) {
+                Object.keys(consuntivoOverrides.dipendenti[ctx]).forEach(k => {
+                    consuntivoOverrides.dipendenti[ctx][k].tariffa = nuovaTariffa;
+                });
+            }
+            aggiornaConsuntivoSeVisibile();
+        }
+
+        function applicaTariffaBaseMezzi() {
+            const nuovaTariffa = parseFloat(document.getElementById('costoOrarioMezzi').value) || 0;
+            localStorage.setItem('gestionale_tariffa_mezzi', nuovaTariffa);
+            const ctx = getChiaveContestoConsuntivo();
+            if (consuntivoOverrides.mezzi[ctx]) {
+                Object.keys(consuntivoOverrides.mezzi[ctx]).forEach(k => {
+                    consuntivoOverrides.mezzi[ctx][k].tariffa = nuovaTariffa;
+                });
+            }
+            aggiornaConsuntivoSeVisibile();
+        }
+
+        function ensureOverrideEntry(gruppo, ctx, key, defaultObj) {
+            if (!consuntivoOverrides[gruppo][ctx]) {
+                consuntivoOverrides[gruppo][ctx] = {};
+            }
+            if (!consuntivoOverrides[gruppo][ctx][key]) {
+                consuntivoOverrides[gruppo][ctx][key] = { ...defaultObj };
+            }
+            return consuntivoOverrides[gruppo][ctx][key];
+        }
+
+        function aggiornaVoceConsuntivo(gruppo, key, campo, valore) {
+            const ctx = getChiaveContestoConsuntivo();
+            if (!ultimoConsuntivoCalcolato || ultimoConsuntivoCalcolato.contestoKey !== ctx) {
+                generaConsuntivoSchermo();
+                return;
+            }
+
+            let baseItem = null;
+            if (gruppo === 'dipendenti') {
+                baseItem = ultimoConsuntivoCalcolato.righeOreDip.find(x => x.key === key);
+            } else if (gruppo === 'mezzi') {
+                baseItem = ultimoConsuntivoCalcolato.righeMezzi.find(x => x.key === key);
+            } else if (gruppo === 'materiali') {
+                baseItem = ultimoConsuntivoCalcolato.righeMaterialiDettaglio.find(x => x.key === key);
+            }
+            if (!baseItem) return;
+
+            const entry = ensureOverrideEntry(gruppo, ctx, key, {
+                inclusa: baseItem.inclusa,
+                ore: baseItem.ore,
+                tariffa: baseItem.tariffa,
+                quantita: baseItem.quantita,
+                prezzoUnitario: baseItem.prezzoUnitario
+            });
+
+            if (campo === 'inclusa') {
+                entry.inclusa = Boolean(valore);
+            } else if (campo === 'ore') {
+                const n = parseFloat(valore);
+                entry.ore = isNaN(n) ? 0 : Math.max(0, n);
+            } else if (campo === 'tariffa') {
+                const n = parseFloat(valore);
+                entry.tariffa = isNaN(n) ? 0 : Math.max(0, n);
+            } else if (campo === 'quantita') {
+                const n = parseFloat(valore);
+                entry.quantita = isNaN(n) ? 0 : Math.max(0, n);
+            } else if (campo === 'prezzoUnitario') {
+                const n = parseFloat(valore);
+                entry.prezzoUnitario = isNaN(n) ? 0 : Math.max(0, n);
+            }
+
+            generaConsuntivoSchermo();
+        }
+
+        function impostaSpuntaGruppo(gruppoSezione, stato) {
+            const ctx = getChiaveContestoConsuntivo();
+            if (!ultimoConsuntivoCalcolato || ultimoConsuntivoCalcolato.contestoKey !== ctx) return;
+
+            if (gruppoSezione === 'ore') {
+                ultimoConsuntivoCalcolato.righeOreDip.forEach(r => {
+                    const entry = ensureOverrideEntry('dipendenti', ctx, r.key, {
+                        inclusa: r.inclusa,
+                        ore: r.ore,
+                        tariffa: r.tariffa
+                    });
+                    entry.inclusa = stato;
+                });
+                ultimoConsuntivoCalcolato.righeMezzi.forEach(m => {
+                    const entry = ensureOverrideEntry('mezzi', ctx, m.key, {
+                        inclusa: m.inclusa,
+                        ore: m.ore,
+                        tariffa: m.tariffa
+                    });
+                    entry.inclusa = stato;
+                });
+            } else if (gruppoSezione === 'materiali') {
+                ultimoConsuntivoCalcolato.righeMaterialiDettaglio.forEach(v => {
+                    const entry = ensureOverrideEntry('materiali', ctx, v.key, {
+                        inclusa: v.inclusa,
+                        quantita: v.quantita,
+                        prezzoUnitario: v.prezzoUnitario
+                    });
+                    entry.inclusa = stato;
+                });
+            }
+            generaConsuntivoSchermo();
+        }
+
         function aggiornaConsuntivoSeVisibile() {
             const area = document.getElementById('areaRisultatiConsuntivo');
             const cantiere = document.getElementById('selectCantiereConsuntivo').value;
@@ -1582,6 +1728,10 @@
             return paroleChiaveAssenza.some(kw => voceNorm.includes(kw));
         }
 
+        function escapeAttr(str) {
+            return String(str || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
         function calcolaDatiConsuntivo() {
             const cantiere = document.getElementById('selectCantiereConsuntivo').value;
             const dataInizio = document.getElementById('consuntivoDataInizio').value;
@@ -1606,6 +1756,11 @@
                 return null;
             }
 
+            const ctx = getChiaveContestoConsuntivo();
+            const ovDip = consuntivoOverrides.dipendenti[ctx] || {};
+            const ovMezzi = consuntivoOverrides.mezzi[ctx] || {};
+            const ovMat = consuntivoOverrides.materiali[ctx] || {};
+
             const rapFiltrati = rapportini.filter(r => {
                 if (r.cantierePrincipale !== cantiere) return false;
                 if (dataInizio && r.data < dataInizio) return false;
@@ -1614,50 +1769,80 @@
             });
 
             const mappaOreDip = {};
-            let totaleOreManodopera = 0;
-            let totaleOreNonLavorate = 0;
-
             rapFiltrati.forEach(rap => {
                 rap.vociDipendenti.forEach(v => {
                     const nonLavorativa = isVoceNonLavorativa(v.voce);
                     const key = `${v.dipendente}|||${v.voce}`;
                     if (!mappaOreDip[key]) {
                         mappaOreDip[key] = {
+                            key,
                             dipendente: v.dipendente,
                             voce: v.voce,
                             giorni: new Set(),
-                            ore: 0,
+                            oreBase: 0,
                             nonLavorativa
                         };
                     }
                     mappaOreDip[key].giorni.add(rap.data);
-                    mappaOreDip[key].ore += v.ore;
-
-                    if (nonLavorativa) {
-                        totaleOreNonLavorate += v.ore;
-                    } else {
-                        totaleOreManodopera += v.ore;
-                    }
+                    mappaOreDip[key].oreBase += parseFloat(v.ore) || 0;
                 });
             });
 
+            let totaleOreManodopera = 0;
+            let totaleOreNonLavorate = 0;
+            let costoTotaleManodopera = 0;
+
+            const righeOreDip = Object.values(mappaOreDip).map(r => {
+                const ov = ovDip[r.key];
+                const ore = ov && ov.ore !== undefined ? ov.ore : r.oreBase;
+                const tariffaDefault = r.nonLavorativa ? 0 : tariffaManodopera;
+                const tariffa = ov && ov.tariffa !== undefined ? ov.tariffa : tariffaDefault;
+                const inclusa = ov && ov.inclusa !== undefined ? ov.inclusa : true;
+                const importoRiga = ore * tariffa;
+
+                if (inclusa) {
+                    if (r.nonLavorativa) {
+                        totaleOreNonLavorate += ore;
+                    } else {
+                        totaleOreManodopera += ore;
+                    }
+                    costoTotaleManodopera += importoRiga;
+                }
+
+                return { ...r, ore, tariffa, inclusa, importoRiga };
+            });
+
             const mappaMezzi = {};
-            let totaleOreMezzi = 0;
             rapFiltrati.forEach(rap => {
                 if (rap.mezziObj) {
                     rap.mezziObj.forEach(mo => {
-                        if (!mappaMezzi[mo.nome]) {
-                            mappaMezzi[mo.nome] = { nome: mo.nome, giorni: new Set(), ore: 0 };
+                        const key = `mezzo|||${mo.nome}`;
+                        if (!mappaMezzi[key]) {
+                            mappaMezzi[key] = { key, nome: mo.nome, giorni: new Set(), oreBase: 0 };
                         }
-                        mappaMezzi[mo.nome].giorni.add(rap.data);
-                        mappaMezzi[mo.nome].ore += mo.ore;
-                        totaleOreMezzi += mo.ore;
+                        mappaMezzi[key].giorni.add(rap.data);
+                        mappaMezzi[key].oreBase += parseFloat(mo.ore) || 0;
                     });
                 }
             });
 
-            const costoTotaleManodopera = totaleOreManodopera * tariffaManodopera;
-            const costoTotaleMezzi = totaleOreMezzi * tariffaMezzi;
+            let totaleOreMezzi = 0;
+            let costoTotaleMezzi = 0;
+
+            const righeMezzi = Object.values(mappaMezzi).map(m => {
+                const ov = ovMezzi[m.key];
+                const ore = ov && ov.ore !== undefined ? ov.ore : m.oreBase;
+                const tariffa = ov && ov.tariffa !== undefined ? ov.tariffa : tariffaMezzi;
+                const inclusa = ov && ov.inclusa !== undefined ? ov.inclusa : true;
+                const importoMezzo = ore * tariffa;
+
+                if (inclusa) {
+                    totaleOreMezzi += ore;
+                    costoTotaleMezzi += importoMezzo;
+                }
+
+                return { ...m, ore, tariffa, inclusa, importoMezzo };
+            });
 
             const matFiltrati = materialiDocs.filter(m => {
                 if (m.cantiere !== cantiere) return false;
@@ -1666,35 +1851,74 @@
                 return true;
             }).sort((a, b) => new Date(a.data) - new Date(b.data));
 
+            const righeMaterialiDettaglio = [];
             let totaleSpesaMateriali = 0;
-            matFiltrati.forEach(doc => {
-                totaleSpesaMateriali += doc.totaleDocumento;
+            const totaliPerDocumentoIncluso = {};
+
+            matFiltrati.forEach((doc, dIdx) => {
+                doc.voci.forEach((v, vIdx) => {
+                    const key = `${doc.id || dIdx}|||${vIdx}|||${v.descrizione}`;
+                    const ov = ovMat[key];
+                    const quantita = ov && ov.quantita !== undefined ? ov.quantita : (parseFloat(v.quantita) || 0);
+                    const prezzoUnitario = ov && ov.prezzoUnitario !== undefined ? ov.prezzoUnitario : (parseFloat(v.prezzoUnitario) || 0);
+                    const inclusa = ov && ov.inclusa !== undefined ? ov.inclusa : true;
+                    const totaleRiga = quantita * prezzoUnitario;
+
+                    if (inclusa) {
+                        totaleSpesaMateriali += totaleRiga;
+                        const docKey = doc.id || `${doc.data}|||${doc.fornitore}|||${doc.tipoDoc}|||${doc.numeroDoc}`;
+                        if (!totaliPerDocumentoIncluso[docKey]) {
+                            totaliPerDocumentoIncluso[docKey] = {
+                                data: doc.data,
+                                fornitore: doc.fornitore || '-',
+                                tipoDoc: doc.tipoDoc,
+                                numeroDoc: doc.numeroDoc,
+                                totaleDocumento: 0
+                            };
+                        }
+                        totaliPerDocumentoIncluso[docKey].totaleDocumento += totaleRiga;
+                    }
+
+                    righeMaterialiDettaglio.push({
+                        key,
+                        docId: doc.id || `${dIdx}`,
+                        data: doc.data,
+                        fornitore: doc.fornitore || '-',
+                        tipoDoc: doc.tipoDoc,
+                        numeroDoc: doc.numeroDoc,
+                        descrizione: v.descrizione,
+                        quantita,
+                        prezzoUnitario,
+                        inclusa,
+                        totaleRiga
+                    });
+                });
             });
 
+            const documentiMaterialiRiepilogo = Object.values(totaliPerDocumentoIncluso);
             const subtotaleCostiDiretti = costoTotaleManodopera + costoTotaleMezzi + totaleSpesaMateriali;
-            const importoSpeseGenerali = applicaSpeseGenerali
-                ? subtotaleCostiDiretti * (percSpeseGenerali / 100)
-                : 0;
+            const importoSpeseGenerali = applicaSpeseGenerali ? subtotaleCostiDiretti * (percSpeseGenerali / 100) : 0;
             const totaleConSpeseGenerali = subtotaleCostiDiretti + importoSpeseGenerali;
-            const importoUtileImpresa = applicaUtileImpresa
-                ? totaleConSpeseGenerali * (percUtileImpresa / 100)
-                : 0;
+            const importoUtileImpresa = applicaUtileImpresa ? totaleConSpeseGenerali * (percUtileImpresa / 100) : 0;
             const totaleGeneraleConsuntivo = totaleConSpeseGenerali + importoUtileImpresa;
 
-            return {
+            const risultato = {
+                contestoKey: ctx,
                 cantiere,
                 dataInizio,
                 dataFine,
                 tariffaManodopera,
                 tariffaMezzi,
-                righeOreDip: Object.values(mappaOreDip),
-                righeMezzi: Object.values(mappaMezzi),
+                righeOreDip,
+                righeMezzi,
                 totaleOreManodopera,
                 totaleOreNonLavorate,
                 totaleOreMezzi,
                 costoTotaleManodopera,
                 costoTotaleMezzi,
                 documentiMateriali: matFiltrati,
+                righeMaterialiDettaglio,
+                documentiMaterialiRiepilogo,
                 totaleSpesaMateriali,
                 subtotaleCostiDiretti,
                 applicaSpeseGenerali,
@@ -1706,6 +1930,9 @@
                 importoUtileImpresa,
                 totaleGeneraleConsuntivo
             };
+
+            ultimoConsuntivoCalcolato = risultato;
+            return risultato;
         }
 
         function generaConsuntivoSchermo() {
@@ -1714,7 +1941,7 @@
 
             document.getElementById('areaRisultatiConsuntivo').classList.remove('hidden');
             document.getElementById('titoloConsuntivoOutput').textContent = `Consuntivo: ${dati.cantiere}`;
-            
+
             let periodoStr = "Periodo: Tutto lo storico registrato";
             if (dati.dataInizio && dati.dataFine) periodoStr = `Periodo: dal ${dati.dataInizio} al ${dati.dataFine}`;
             else if (dati.dataInizio) periodoStr = `Periodo: dal ${dati.dataInizio}`;
@@ -1749,37 +1976,64 @@
             tbodyOre.innerHTML = '';
 
             if (dati.righeOreDip.length === 0 && dati.righeMezzi.length === 0) {
-                tbodyOre.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400 italic">Nessuna ora registrata per questo cantiere nel periodo selezionato.</td></tr>`;
+                tbodyOre.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400 italic">Nessuna ora registrata per questo cantiere nel periodo selezionato.</td></tr>`;
             } else {
                 dati.righeOreDip.forEach(r => {
-                    const tariffaEffettiva = r.nonLavorativa ? 0 : dati.tariffaManodopera;
-                    const importoRiga = r.ore * tariffaEffettiva;
-                    const rowClass = r.nonLavorativa ? "bg-slate-100/80 text-slate-500" : "hover:bg-slate-50";
+                    const kAttr = escapeAttr(r.key);
+                    const disabledAttr = r.inclusa ? '' : 'disabled';
+                    const esclusaClass = r.inclusa ? '' : 'opacity-45 line-through';
+                    const rowClass = r.inclusa
+                        ? (r.nonLavorativa ? "bg-slate-100/80 text-slate-500" : "hover:bg-slate-50")
+                        : "bg-slate-100/70 text-slate-400";
                     const badgeAssenza = r.nonLavorativa
-                        ? `<span class="ml-1.5 inline-block bg-slate-200 text-slate-700 text-[10px] font-bold px-1.5 py-0.5 rounded">A 0 €</span>`
+                        ? `<span class="ml-1.5 inline-block bg-slate-200 text-slate-700 text-[10px] font-bold px-1.5 py-0.5 rounded no-underline">A 0 €</span>`
                         : "";
 
                     tbodyOre.innerHTML += `
-                        <tr class="${rowClass}">
-                            <td class="p-2.5 border-r font-semibold ${r.nonLavorativa ? 'text-slate-600' : 'text-slate-800'}">👤 ${r.dipendente}</td>
-                            <td class="p-2.5 border-r ${r.nonLavorativa ? 'text-slate-600 font-medium' : 'text-slate-600'}">${r.voce}${badgeAssenza}</td>
-                            <td class="p-2.5 border-r text-center text-slate-600">${r.giorni.size} gg</td>
-                            <td class="p-2.5 border-r text-right font-bold ${r.nonLavorativa ? 'text-slate-500' : 'text-blue-900'}">${r.ore.toFixed(2)} h</td>
-                            <td class="p-2.5 border-r text-right text-slate-600">${formatValuta(tariffaEffettiva)}/h</td>
-                            <td class="p-2.5 text-right font-bold ${r.nonLavorativa ? 'text-slate-500' : 'text-slate-900'}">${formatValuta(importoRiga)}</td>
+                        <tr class="${rowClass} transition">
+                            <td class="p-2 border-r text-center">
+                                <input type="checkbox" ${r.inclusa ? 'checked' : ''} onchange="aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'inclusa', this.checked)" class="w-4 h-4 text-blue-600 rounded cursor-pointer" title="Includi o escludi voce">
+                            </td>
+                            <td class="p-2 border-r font-semibold ${r.inclusa ? (r.nonLavorativa ? 'text-slate-600' : 'text-slate-800') : 'text-slate-400 line-through'}">👤 ${r.dipendente}</td>
+                            <td class="p-2 border-r ${r.inclusa ? 'text-slate-600' : 'text-slate-400 line-through'}">${r.voce}${badgeAssenza}</td>
+                            <td class="p-2 border-r text-center text-slate-600 whitespace-nowrap">${r.giorni.size} gg</td>
+                            <td class="p-2 border-r text-center whitespace-nowrap">
+                                <input type="number" step="0.5" min="0" value="${r.ore}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'ore', this.value)" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-center font-bold text-blue-900 disabled:bg-slate-100 disabled:text-slate-400">
+                                <span class="text-[11px] text-slate-500 ml-0.5">h</span>
+                            </td>
+                            <td class="p-2 border-r text-center whitespace-nowrap">
+                                <span class="text-[11px] text-slate-500 mr-0.5">€</span>
+                                <input type="number" step="0.5" min="0" value="${r.tariffa}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('dipendenti', '${kAttr}', 'tariffa', this.value)" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-right font-bold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
+                                <span class="text-[11px] text-slate-500">/h</span>
+                            </td>
+                            <td class="p-2 text-right font-bold whitespace-nowrap ${esclusaClass} ${r.inclusa ? (r.nonLavorativa ? 'text-slate-500' : 'text-slate-900') : 'text-slate-400'}">${formatValuta(r.importoRiga)}</td>
                         </tr>
                     `;
                 });
+
                 dati.righeMezzi.forEach(m => {
-                    const importoMezzo = m.ore * dati.tariffaMezzi;
+                    const kAttr = escapeAttr(m.key);
+                    const disabledAttr = m.inclusa ? '' : 'disabled';
+                    const esclusaClass = m.inclusa ? '' : 'opacity-45 line-through';
+
                     tbodyOre.innerHTML += `
-                        <tr class="bg-amber-50/40 hover:bg-amber-50">
-                            <td class="p-2.5 border-r font-semibold text-amber-900">🚚 ${m.nome}</td>
-                            <td class="p-2.5 border-r text-amber-800">Utilizzo Automezzo</td>
-                            <td class="p-2.5 border-r text-center text-amber-800">${m.giorni.size} gg</td>
-                            <td class="p-2.5 border-r text-right font-bold text-amber-900">${m.ore.toFixed(2)} h</td>
-                            <td class="p-2.5 border-r text-right text-amber-800">${formatValuta(dati.tariffaMezzi)}/h</td>
-                            <td class="p-2.5 text-right font-bold text-amber-950">${formatValuta(importoMezzo)}</td>
+                        <tr class="${m.inclusa ? 'bg-amber-50/40 hover:bg-amber-50' : 'bg-slate-100/70 text-slate-400'} transition">
+                            <td class="p-2 border-r text-center">
+                                <input type="checkbox" ${m.inclusa ? 'checked' : ''} onchange="aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'inclusa', this.checked)" class="w-4 h-4 text-amber-600 rounded cursor-pointer" title="Includi o escludi mezzo">
+                            </td>
+                            <td class="p-2 border-r font-semibold ${m.inclusa ? 'text-amber-900' : 'text-slate-400 line-through'}">🚚 ${m.nome}</td>
+                            <td class="p-2 border-r ${m.inclusa ? 'text-amber-800' : 'text-slate-400 line-through'}">Utilizzo Automezzo</td>
+                            <td class="p-2 border-r text-center ${m.inclusa ? 'text-amber-800' : 'text-slate-400'} whitespace-nowrap">${m.giorni.size} gg</td>
+                            <td class="p-2 border-r text-center whitespace-nowrap">
+                                <input type="number" step="0.5" min="0" value="${m.ore}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'ore', this.value)" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-center font-bold text-amber-900 disabled:bg-slate-100 disabled:text-slate-400">
+                                <span class="text-[11px] text-slate-500 ml-0.5">h</span>
+                            </td>
+                            <td class="p-2 border-r text-center whitespace-nowrap">
+                                <span class="text-[11px] text-slate-500 mr-0.5">€</span>
+                                <input type="number" step="0.5" min="0" value="${m.tariffa}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('mezzi', '${kAttr}', 'tariffa', this.value)" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-right font-bold text-amber-950 disabled:bg-slate-100 disabled:text-slate-400">
+                                <span class="text-[11px] text-slate-500">/h</span>
+                            </td>
+                            <td class="p-2 text-right font-bold whitespace-nowrap ${esclusaClass} ${m.inclusa ? 'text-amber-950' : 'text-slate-400'}">${formatValuta(m.importoMezzo)}</td>
                         </tr>
                     `;
                 });
@@ -1788,32 +2042,42 @@
             const tbodyMatDet = document.getElementById('consuntivoTabellaMaterialiDettaglio');
             tbodyMatDet.innerHTML = '';
 
-            if (dati.documentiMateriali.length === 0) {
-                tbodyMatDet.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400 italic">Nessun costo materiale registrato per questo cantiere nel periodo selezionato.</td></tr>`;
+            if (dati.righeMaterialiDettaglio.length === 0) {
+                tbodyMatDet.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400 italic">Nessun costo materiale registrato per questo cantiere nel periodo selezionato.</td></tr>`;
             } else {
-                dati.documentiMateriali.forEach(doc => {
-                    doc.voci.forEach(v => {
-                        tbodyMatDet.innerHTML += `
-                            <tr class="hover:bg-slate-50">
-                                <td class="p-2.5 border-r text-slate-600 whitespace-nowrap">${doc.data}</td>
-                                <td class="p-2.5 border-r font-semibold text-slate-800 whitespace-nowrap">${doc.fornitore || '-'}</td>
-                                <td class="p-2.5 border-r text-slate-600 whitespace-nowrap">${doc.tipoDoc} ${doc.numeroDoc}</td>
-                                <td class="p-2.5 border-r text-slate-700">${v.descrizione}</td>
-                                <td class="p-2.5 border-r text-center text-slate-700">${v.quantita}</td>
-                                <td class="p-2.5 border-r text-right text-slate-600 whitespace-nowrap">${formatValuta(v.prezzoUnitario)}</td>
-                                <td class="p-2.5 text-right font-bold text-slate-900 whitespace-nowrap">${formatValuta(v.totaleRiga)}</td>
-                            </tr>
-                        `;
-                    });
+                dati.righeMaterialiDettaglio.forEach(v => {
+                    const kAttr = escapeAttr(v.key);
+                    const disabledAttr = v.inclusa ? '' : 'disabled';
+                    const esclusaClass = v.inclusa ? '' : 'opacity-45 line-through';
+
+                    tbodyMatDet.innerHTML += `
+                        <tr class="${v.inclusa ? 'hover:bg-slate-50' : 'bg-slate-100/70 text-slate-400'} transition">
+                            <td class="p-2 border-r text-center">
+                                <input type="checkbox" ${v.inclusa ? 'checked' : ''} onchange="aggiornaVoceConsuntivo('materiali', '${kAttr}', 'inclusa', this.checked)" class="w-4 h-4 text-emerald-600 rounded cursor-pointer" title="Includi o escludi voce materiale">
+                            </td>
+                            <td class="p-2 border-r text-slate-600 whitespace-nowrap ${esclusaClass}">${v.data}</td>
+                            <td class="p-2 border-r font-semibold text-slate-800 whitespace-nowrap ${esclusaClass}">${v.fornitore || '-'}</td>
+                            <td class="p-2 border-r text-slate-600 whitespace-nowrap ${esclusaClass}">${v.tipoDoc} ${v.numeroDoc}</td>
+                            <td class="p-2 border-r text-slate-700 ${esclusaClass}">${v.descrizione}</td>
+                            <td class="p-2 border-r text-center whitespace-nowrap">
+                                <input type="number" step="0.01" min="0" value="${v.quantita}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('materiali', '${kAttr}', 'quantita', this.value)" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-center font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
+                            </td>
+                            <td class="p-2 border-r text-center whitespace-nowrap">
+                                <span class="text-[11px] text-slate-500 mr-0.5">€</span>
+                                <input type="number" step="0.01" min="0" value="${v.prezzoUnitario}" ${disabledAttr} onchange="aggiornaVoceConsuntivo('materiali', '${kAttr}', 'prezzoUnitario', this.value)" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white text-right font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-400">
+                            </td>
+                            <td class="p-2 text-right font-bold whitespace-nowrap ${esclusaClass} ${v.inclusa ? 'text-slate-900' : 'text-slate-400'}">${formatValuta(v.totaleRiga)}</td>
+                        </tr>
+                    `;
                 });
             }
 
             const tbodyMatRiep = document.getElementById('consuntivoTabellaMaterialiRiepilogo');
             tbodyMatRiep.innerHTML = '';
-            if (dati.documentiMateriali.length === 0) {
-                tbodyMatRiep.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-400 italic">Nessun documento.</td></tr>`;
+            if (dati.documentiMaterialiRiepilogo.length === 0) {
+                tbodyMatRiep.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-400 italic">Nessun documento incluso.</td></tr>`;
             } else {
-                dati.documentiMateriali.forEach(doc => {
+                dati.documentiMaterialiRiepilogo.forEach(doc => {
                     tbodyMatRiep.innerHTML += `
                         <tr>
                             <td class="p-2 border-r text-slate-600">${doc.data}</td>
@@ -1826,14 +2090,12 @@
             }
 
             document.getElementById('sintesiOreManodopera').textContent = `${dati.totaleOreManodopera.toFixed(2)} h`;
-            document.getElementById('sintesiTariffaManodopera').textContent = `${formatValuta(dati.tariffaManodopera)}/h`;
             document.getElementById('sintesiTotaleManodopera').textContent = formatValuta(dati.costoTotaleManodopera);
 
             document.getElementById('sintesiOreMezzi').textContent = `${dati.totaleOreMezzi.toFixed(2)} h`;
-            document.getElementById('sintesiTariffaMezzi').textContent = `${formatValuta(dati.tariffaMezzi)}/h`;
             document.getElementById('sintesiTotaleMezzi').textContent = formatValuta(dati.costoTotaleMezzi);
 
-            document.getElementById('sintesiNumDoc').textContent = dati.documentiMateriali.length;
+            document.getElementById('sintesiNumDoc').textContent = dati.documentiMaterialiRiepilogo.length;
             document.getElementById('sintesiSpesaMateriali').textContent = formatValuta(dati.totaleSpesaMateriali);
 
             const rigaSubDiretti = document.getElementById('rigaSintesiSubtotaleDiretti');
@@ -1869,6 +2131,10 @@
             const dati = calcolaDatiConsuntivo();
             if (!dati) return;
 
+            const righeDipIncluse = dati.righeOreDip.filter(r => r.inclusa);
+            const righeMezziIncluse = dati.righeMezzi.filter(m => m.inclusa);
+            const righeMatIncluse = dati.righeMaterialiDettaglio.filter(v => v.inclusa);
+
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF('portrait', 'mm', 'a4');
             const pageHeight = doc.internal.pageSize.getHeight();
@@ -1882,7 +2148,7 @@
                 let ctx = canvas.getContext('2d');
                 ctx.drawImage(imgElement, 0, 0);
                 imgData = canvas.toDataURL('image/jpeg');
-            } catch(e) {}
+            } catch (e) {}
 
             let startY = 12;
             if (imgData) {
@@ -1935,16 +2201,13 @@
             doc.setFont("helvetica", "normal");
             doc.setTextColor(30, 41, 59);
 
-            if (dati.righeOreDip.length === 0 && dati.righeMezzi.length === 0) {
+            if (righeDipIncluse.length === 0 && righeMezziIncluse.length === 0) {
                 doc.rect(14, startY, 182, 7);
-                doc.text("Nessuna ora registrata nel periodo.", 16, startY + 4.8);
+                doc.text("Nessuna voce ore/mezzi inclusa nel consuntivo.", 16, startY + 4.8);
                 startY += 7;
             } else {
-                dati.righeOreDip.forEach((r, idx) => {
+                righeDipIncluse.forEach((r, idx) => {
                     checkNewPage(7);
-                    const tariffaEffettiva = r.nonLavorativa ? 0 : dati.tariffaManodopera;
-                    const importoRiga = r.ore * tariffaEffettiva;
-
                     if (r.nonLavorativa) {
                         doc.setFillColor(241, 245, 249);
                         doc.rect(14, startY, 182, 7, 'F');
@@ -1963,28 +2226,27 @@
                     doc.text(r.voce, 72, startY + 4.8);
                     doc.text(`${r.giorni.size} gg`, 116, startY + 4.8, { align: 'center' });
                     doc.text(`${r.ore.toFixed(2)} h`, 138, startY + 4.8, { align: 'right' });
-                    doc.text(`${formatValuta(tariffaEffettiva)}/h`, 165, startY + 4.8, { align: 'right' });
+                    doc.text(`${formatValuta(r.tariffa)}/h`, 165, startY + 4.8, { align: 'right' });
                     doc.setFont("helvetica", "bold");
-                    doc.text(formatValuta(importoRiga), 193, startY + 4.8, { align: 'right' });
+                    doc.text(formatValuta(r.importoRiga), 193, startY + 4.8, { align: 'right' });
                     doc.setFont("helvetica", "normal");
                     doc.setTextColor(30, 41, 59);
                     startY += 7;
                 });
 
-                dati.righeMezzi.forEach((m) => {
+                righeMezziIncluse.forEach((m) => {
                     checkNewPage(7);
                     doc.setFillColor(255, 251, 235);
                     doc.rect(14, startY, 182, 7, 'F');
                     doc.setDrawColor(226, 232, 240);
                     doc.rect(14, startY, 182, 7);
-                    const importoMezzo = m.ore * dati.tariffaMezzi;
                     doc.text(`Mezzo: ${m.nome}`, 16, startY + 4.8);
                     doc.text("Automezzo", 72, startY + 4.8);
                     doc.text(`${m.giorni.size} gg`, 116, startY + 4.8, { align: 'center' });
                     doc.text(`${m.ore.toFixed(2)} h`, 138, startY + 4.8, { align: 'right' });
-                    doc.text(`${formatValuta(dati.tariffaMezzi)}/h`, 165, startY + 4.8, { align: 'right' });
+                    doc.text(`${formatValuta(m.tariffa)}/h`, 165, startY + 4.8, { align: 'right' });
                     doc.setFont("helvetica", "bold");
-                    doc.text(formatValuta(importoMezzo), 193, startY + 4.8, { align: 'right' });
+                    doc.text(formatValuta(m.importoMezzo), 193, startY + 4.8, { align: 'right' });
                     doc.setFont("helvetica", "normal");
                     startY += 7;
                 });
@@ -1996,14 +2258,14 @@
             doc.setFont("helvetica", "bold");
             doc.setFontSize(8.5);
             doc.setTextColor(30, 58, 138);
-            doc.text(`Subtotale Manodopera effettiva (${dati.totaleOreManodopera.toFixed(2)} h × ${formatValuta(dati.tariffaManodopera)}/h):`, 16, startY + 4.8);
+            doc.text(`Subtotale Manodopera effettiva (${dati.totaleOreManodopera.toFixed(2)} h):`, 16, startY + 4.8);
             doc.text(formatValuta(dati.costoTotaleManodopera), 193, startY + 4.8, { align: 'right' });
             startY += 7;
 
             doc.setFillColor(254, 243, 199);
             doc.rect(14, startY, 182, 7, 'F');
             doc.setTextColor(146, 64, 14);
-            doc.text(`Subtotale Automezzi (${dati.totaleOreMezzi.toFixed(2)} h × ${formatValuta(dati.tariffaMezzi)}/h):`, 16, startY + 4.8);
+            doc.text(`Subtotale Automezzi (${dati.totaleOreMezzi.toFixed(2)} h):`, 16, startY + 4.8);
             doc.text(formatValuta(dati.costoTotaleMezzi), 193, startY + 4.8, { align: 'right' });
             startY += 13;
 
@@ -2029,38 +2291,34 @@
             doc.setFont("helvetica", "normal");
             doc.setTextColor(30, 41, 59);
 
-            if (dati.documentiMateriali.length === 0) {
+            if (righeMatIncluse.length === 0) {
                 doc.rect(14, startY, 182, 7);
-                doc.text("Nessun costo materiale registrato nel periodo.", 16, startY + 4.8);
+                doc.text("Nessuna voce materiale inclusa nel consuntivo.", 16, startY + 4.8);
                 startY += 7;
             } else {
-                let rowCounter = 0;
-                dati.documentiMateriali.forEach(dMat => {
-                    dMat.voci.forEach(v => {
-                        checkNewPage(7);
-                        if (rowCounter % 2 === 1) {
-                            doc.setFillColor(248, 250, 252);
-                            doc.rect(14, startY, 182, 7, 'F');
-                        }
-                        doc.setDrawColor(226, 232, 240);
-                        doc.rect(14, startY, 182, 7);
+                righeMatIncluse.forEach((v, rowCounter) => {
+                    checkNewPage(7);
+                    if (rowCounter % 2 === 1) {
+                        doc.setFillColor(248, 250, 252);
+                        doc.rect(14, startY, 182, 7, 'F');
+                    }
+                    doc.setDrawColor(226, 232, 240);
+                    doc.rect(14, startY, 182, 7);
 
-                        let descTrunc = v.descrizione.length > 32 ? v.descrizione.substring(0, 30) + '..' : v.descrizione;
-                        let rifFornitore = `${dMat.fornitore || '-'} (${dMat.tipoDoc} ${dMat.numeroDoc})`;
-                        if (rifFornitore.length > 22) rifFornitore = rifFornitore.substring(0, 20) + '..';
+                    let descTrunc = v.descrizione.length > 32 ? v.descrizione.substring(0, 30) + '..' : v.descrizione;
+                    let rifFornitore = `${v.fornitore || '-'} (${v.tipoDoc} ${v.numeroDoc})`;
+                    if (rifFornitore.length > 22) rifFornitore = rifFornitore.substring(0, 20) + '..';
 
-                        doc.text(dMat.data, 16, startY + 4.8);
-                        doc.text(rifFornitore, 36, startY + 4.8);
-                        doc.text(descTrunc, 78, startY + 4.8);
-                        doc.text(String(v.quantita), 142, startY + 4.8, { align: 'center' });
-                        doc.text(formatValuta(v.prezzoUnitario), 168, startY + 4.8, { align: 'right' });
-                        doc.setFont("helvetica", "bold");
-                        doc.text(formatValuta(v.totaleRiga), 193, startY + 4.8, { align: 'right' });
-                        doc.setFont("helvetica", "normal");
+                    doc.text(v.data, 16, startY + 4.8);
+                    doc.text(rifFornitore, 36, startY + 4.8);
+                    doc.text(descTrunc, 78, startY + 4.8);
+                    doc.text(String(v.quantita), 142, startY + 4.8, { align: 'center' });
+                    doc.text(formatValuta(v.prezzoUnitario), 168, startY + 4.8, { align: 'right' });
+                    doc.setFont("helvetica", "bold");
+                    doc.text(formatValuta(v.totaleRiga), 193, startY + 4.8, { align: 'right' });
+                    doc.setFont("helvetica", "normal");
 
-                        startY += 7;
-                        rowCounter++;
-                    });
+                    startY += 7;
                 });
             }
 
@@ -2074,7 +2332,7 @@
             doc.text(formatValuta(dati.totaleSpesaMateriali), 193, startY + 5, { align: 'right' });
             startY += 13;
 
-            if (dati.documentiMateriali.length > 0) {
+            if (dati.documentiMaterialiRiepilogo.length > 0) {
                 checkNewPage(25);
                 doc.setFont("helvetica", "bold");
                 doc.setFontSize(10);
@@ -2082,7 +2340,7 @@
                 doc.text("3. RIEPILOGO DOCUMENTI DI SPESA (DDT / FATTURE)", 14, startY);
                 startY += 4;
 
-                dati.documentiMateriali.forEach(dMat => {
+                dati.documentiMaterialiRiepilogo.forEach(dMat => {
                     checkNewPage(6.5);
                     doc.setDrawColor(203, 213, 225);
                     doc.rect(14, startY, 182, 6.5);
@@ -2118,19 +2376,19 @@
             let yRiga = startY + 14;
             doc.setFont("helvetica", "normal");
             doc.setFontSize(9);
-            doc.text(`• Totale Manodopera effettiva (${dati.totaleOreManodopera.toFixed(2)} h × ${formatValuta(dati.tariffaManodopera)}/h):`, 18, yRiga);
+            doc.text(`• Totale Manodopera effettiva (${dati.totaleOreManodopera.toFixed(2)} h):`, 18, yRiga);
             doc.setFont("helvetica", "bold");
             doc.text(formatValuta(dati.costoTotaleManodopera), 192, yRiga, { align: 'right' });
             yRiga += 5.5;
 
             doc.setFont("helvetica", "normal");
-            doc.text(`• Totale Automezzi (${dati.totaleOreMezzi.toFixed(2)} h × ${formatValuta(dati.tariffaMezzi)}/h):`, 18, yRiga);
+            doc.text(`• Totale Automezzi (${dati.totaleOreMezzi.toFixed(2)} h):`, 18, yRiga);
             doc.setFont("helvetica", "bold");
             doc.text(formatValuta(dati.costoTotaleMezzi), 192, yRiga, { align: 'right' });
             yRiga += 5.5;
 
             doc.setFont("helvetica", "normal");
-            doc.text(`• Totale Materiali (${dati.documentiMateriali.length} documenti DDT/Fatture):`, 18, yRiga);
+            doc.text(`• Totale Materiali (${dati.documentiMaterialiRiepilogo.length} documenti DDT/Fatture):`, 18, yRiga);
             doc.setFont("helvetica", "bold");
             doc.text(formatValuta(dati.totaleSpesaMateriali), 192, yRiga, { align: 'right' });
             yRiga += 5.8;
@@ -2282,19 +2540,19 @@
         function aggiungiCantiere() {
             let val = document.getElementById('nuovoCantiere').value.trim();
             let colore = document.getElementById('coloreCantiere').value;
-            if (val && !cantieri.some(c => c.nome === val)) { 
-                cantieri.push({nome: val, colore: colore}); 
-                document.getElementById('nuovoCantiere').value = ''; 
-                salvaStorage(); 
+            if (val && !cantieri.some(c => c.nome === val)) {
+                cantieri.push({ nome: val, colore: colore });
+                document.getElementById('nuovoCantiere').value = '';
+                salvaStorage();
             }
         }
         function aggiungiCausale() {
             let val = document.getElementById('nuovaCausale').value.trim();
             let colore = document.getElementById('coloreCausale').value;
-            if (val && !causali.some(c => c.nome === val)) { 
-                causali.push({nome: val, colore: colore}); 
-                document.getElementById('nuovaCausale').value = ''; 
-                salvaStorage(); 
+            if (val && !causali.some(c => c.nome === val)) {
+                causali.push({ nome: val, colore: colore });
+                document.getElementById('nuovaCausale').value = '';
+                salvaStorage();
             }
         }
         function aggiungiAutomezzo() {
@@ -2569,7 +2827,7 @@
             document.getElementById('selectCantiereGlobale').value = '';
             document.getElementById('inputNote').value = '';
             document.getElementById('inputRilievi').value = '';
-            
+
             renderizzaListaDipendentiOre();
             document.querySelectorAll('.chk-ins-mezzo').forEach(cb => cb.checked = false);
             document.querySelectorAll('.input-mezzo-ore').forEach(inp => inp.classList.add('hidden'));
@@ -2608,15 +2866,6 @@
             generaPDFOggetto(rap, true);
         }
 
-        function formattaDataGGMMAAAA(dataStr) {
-            if (!dataStr) return '';
-            const parti = dataStr.toString().split('-');
-            if (parti.length === 3) {
-                return `${parti[2]}-${parti[1]}-${parti[0]}`;
-            }
-            return dataStr;
-        }
-
         function generaPDFOggetto(rap, scaricaAncheSulTelefono = true) {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
@@ -2630,7 +2879,7 @@
                 let ctx = canvas.getContext('2d');
                 ctx.drawImage(imgElement, 0, 0);
                 imgData = canvas.toDataURL('image/jpeg');
-            } catch(e) {}
+            } catch (e) {}
 
             if (imgData) {
                 doc.addImage(imgData, 'JPEG', 14, 10, 182, 16);
@@ -2872,7 +3121,7 @@
                 let ctx = canvas.getContext('2d');
                 ctx.drawImage(imgElement, 0, 0);
                 imgData = canvas.toDataURL('image/jpeg');
-            } catch(e) {}
+            } catch (e) {}
 
             let startY = 12;
             let pageHeight = doc.internal.pageSize.getHeight();
@@ -2910,7 +3159,6 @@
                 let listaCantieriFin = cantieri.filter(c => vociUsateDip.has(c.nome) || vociUsateDip.size === 0);
                 let listaCausaliFin = causali.filter(c => vociUsateDip.has(c.nome) || vociUsateDip.size === 0);
 
-                // Aggiunge anche eventuali voci CIG salvate nel rapportino non presenti esattamente così in anagrafica
                 vociUsateDip.forEach(voceNome => {
                     if (isVoceCig(voceNome) && !listaCausaliFin.some(c => c.nome === voceNome)) {
                         listaCausaliFin.push({ nome: voceNome, colore: "#FFF2CC" });
@@ -2948,7 +3196,7 @@
                             });
                         } else {
                             elencoRighe.push({
-                                etichetta: item.nome,
+                                ethetta: item.nome,
                                 colore: item.colore || "#FFF2CC",
                                 voceReale: item.nome,
                                 cantiereCig: ""
@@ -3141,7 +3389,7 @@
                 let ctx = canvas.getContext('2d');
                 ctx.drawImage(imgElement, 0, 0);
                 imgData = canvas.toDataURL('image/jpeg');
-            } catch(e) {}
+            } catch (e) {}
 
             function disegnaIntestazioneCantiere() {
                 if (imgData) doc.addImage(imgData, 'JPEG', 14, 8, 269, 14);
